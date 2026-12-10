@@ -84,10 +84,11 @@ mod alloc_diag {
         /// a meaningful description of the allocation that failed.
         ///
         /// Note that this `None` is **not** a claim that OpenCV rejects the operation: measured
-        /// against OpenCV 4.11, `match_template` *accepts* a template larger than the image and
-        /// returns a correlation map of its own choosing (a 64x64 template on a 16x16 image
-        /// returns `Ok`, not an error). The guard exists only so that a nonsensical request is
-        /// never rendered as a negative size.
+        /// against OpenCV 4.11, `match_template` *accepts* a template larger than the image. It
+        /// swaps the operands and produces a `|image - template| + 1` map (a 64x64 template on a
+        /// 16x16 image returns `Ok` with a 49x49 map). The guard exists so that a request this
+        /// function cannot describe correctly is reported as "does not fit" rather than rendered
+        /// as a negative or misleading size.
         #[inline]
         pub fn match_template(
             image_cols: i32,
@@ -2341,9 +2342,13 @@ fn injected_match_fault() -> Option<opencv::Error> {
 /// Scores how closely `template` matches `mat`, or `None` when the score cannot be computed.
 ///
 /// Both operations below are fallible: `match_template` allocates the correlation map and
-/// raises `StsNoMem` when that allocation fails, and `min_max_loc` rejects an empty or
-/// mismatched operand with an assertion. Neither is a reason to abort the process, so both
-/// degrade to `None` and the caller drops this candidate.
+/// raises `StsNoMem` when that allocation fails, and `min_max_loc` rejects a mismatched mask
+/// or a multichannel operand with an assertion. Neither is a reason to abort the process, so
+/// both degrade to `None` and the caller drops this candidate.
+///
+/// An *empty* `Mat` is deliberately not listed as a failure: measured against OpenCV 4.11,
+/// `minMaxLoc` on an empty input returns successfully with `0` for both extremes and a
+/// `(0, 0)` location, so it is the wrong fixture for a rejection test.
 ///
 /// The two failures are not the same kind of event. `cv::minMaxIdx` in OpenCV 4.11 performs no
 /// allocation that can fail (it reduces an existing buffer), so the realistic failure of
@@ -3894,6 +3899,11 @@ mod tests {
     /// The request size logged for an allocation failure is the size OpenCV would have asked
     /// for: `(image - template + 1)` in each axis, four bytes per element for the `CV_32F`
     /// correlation map.
+    ///
+    /// That formula holds for the operands this guard admits, i.e. a template that fits. OpenCV
+    /// actually swaps the operands when the template is the larger of the two (templmatch.cpp),
+    /// so its map is `|image - template| + 1`; `describe_match` refuses that case instead of
+    /// rendering a size it did not compute, so no log line ever states the wrong figure.
     #[test]
     fn alloc_request_sizes_the_correlation_map_like_opencv_does() {
         let request = alloc_diag::AllocRequest::match_template(1920, 1080, 24, 32)
@@ -4018,6 +4028,36 @@ mod tests {
             match_template_score(&mat, &template, &no_array()).is_some(),
             "the second call runs normally because the fault was consumed"
         );
+    }
+
+    /// Pins the reason the doc above does not call an empty `Mat` a rejection: measured against
+    /// OpenCV 4.11, `minMaxLoc` on an empty input **succeeds** and writes `0` to both extremes
+    /// rather than raising an assertion. If a future OpenCV starts rejecting it, this test fails
+    /// and the doc has to change with it.
+    ///
+    /// Only the extremes are asserted: an empty input does not reliably write the location
+    /// out-parameter (measured: a pre-seeded x survives while y is zeroed), so pinning a
+    /// coordinate here would assert something OpenCV does not promise.
+    #[test]
+    fn min_max_loc_accepts_an_empty_mat() {
+        let mut min_score = f64::NAN;
+        let mut max_score = f64::NAN;
+
+        let outcome = min_max_loc(
+            &Mat::default(),
+            Some(&mut min_score),
+            Some(&mut max_score),
+            None,
+            None,
+            &no_array(),
+        );
+
+        assert!(
+            outcome.is_ok(),
+            "an empty Mat is not a rejection, so the doc must not claim one: {outcome:?}"
+        );
+        assert_eq!(min_score, 0.0, "an empty reduction reports a zero minimum");
+        assert_eq!(max_score, 0.0, "an empty reduction reports a zero maximum");
     }
 
     /// The diagnostic renders a readable request rather than a bare number.
