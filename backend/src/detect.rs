@@ -79,8 +79,15 @@ mod alloc_diag {
     impl AllocRequest {
         /// Sizes a correlation map for `match_template` from its operands.
         ///
-        /// Returns `None` when the template does not fit inside the image at all, in which case
-        /// OpenCV refuses the operation with an assertion rather than attempting an allocation.
+        /// Returns `None` when the template is larger than the image in either axis. That case is
+        /// deliberately reported as "does not fit" rather than sized, because the request must be
+        /// a meaningful description of the allocation that failed.
+        ///
+        /// Note that this `None` is **not** a claim that OpenCV rejects the operation: measured
+        /// against OpenCV 4.11, `match_template` *accepts* a template larger than the image and
+        /// returns a correlation map of its own choosing (a 64x64 template on a 16x16 image
+        /// returns `Ok`, not an error). The guard exists only so that a nonsensical request is
+        /// never rendered as a negative size.
         #[inline]
         pub fn match_template(
             image_cols: i32,
@@ -108,19 +115,29 @@ mod alloc_diag {
             })
         }
 
-        /// Bytes the allocation would have requested.
+        /// Bytes the allocation would have requested, or `None` if the product overflows.
+        ///
+        /// An overflowing request cannot describe a real allocation, and `usize::MAX` would be
+        /// indistinguishable from a genuine request of that size in the log, so the overflow is
+        /// reported as absent and rendered as such.
         #[inline]
-        pub fn bytes(&self) -> usize {
-            self.elements.saturating_mul(self.elem_size)
+        pub fn bytes(&self) -> Option<usize> {
+            self.elements.checked_mul(self.elem_size)
         }
     }
 
     impl fmt::Display for AllocRequest {
         fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            let bytes = match self.bytes() {
+                Some(bytes) => format!("requested {bytes} byte(s)"),
+                // The product cannot describe a real allocation, so it is named rather than
+                // rendered as a saturated figure.
+                None => "a request whose byte count overflows usize".to_owned(),
+            };
             write!(
                 f,
-                "requested {} byte(s) ({}x{} elements of {} byte(s)) for a {}x{} image against a {}x{} template",
-                self.bytes(),
+                "{} ({}x{} elements of {} byte(s)) for a {}x{} image against a {}x{} template",
+                bytes,
                 self.cols,
                 self.rows,
                 self.elem_size,
@@ -2277,6 +2294,50 @@ fn detect_familiar_hover_level<T: ToInputArray + MatTraitConst>(bgr: &T) -> Resu
     )
 }
 
+/// A test-only injection point for the `match_template` collapse.
+///
+/// OpenCV signals out-of-memory by returning an error, and a genuine OOM cannot be provoked on
+/// demand in a unit test. This hook lets a test substitute the error at the seam so the
+/// degradation path is exercised with a real `StsNoMem` rather than assumed.
+#[cfg(test)]
+mod match_fault {
+    use std::cell::RefCell;
+
+    use opencv::Error;
+
+    thread_local! {
+        static INJECTED: RefCell<Vec<Error>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Queues the error the next `next_fault` call reports.
+    pub fn inject(err: Error) {
+        INJECTED.with(|slot| slot.borrow_mut().push(err));
+    }
+
+    /// Takes the next queued error, so normal operation resumes once it is consumed.
+    pub fn next_fault() -> Option<Error> {
+        INJECTED.with(|slot| slot.borrow_mut().pop())
+    }
+
+    /// Drops anything left queued, so a failing test cannot poison the next one.
+    pub fn clear() {
+        INJECTED.with(|slot| slot.borrow_mut().clear());
+    }
+}
+
+/// Reports an injected fault, if a test queued one; always `None` in production.
+#[inline]
+fn injected_match_fault() -> Option<opencv::Error> {
+    #[cfg(test)]
+    {
+        match_fault::next_fault()
+    }
+    #[cfg(not(test))]
+    {
+        None
+    }
+}
+
 /// Scores how closely `template` matches `mat`, or `None` when the score cannot be computed.
 ///
 /// Both operations below are fallible: `match_template` allocates the correlation map and
@@ -2296,8 +2357,13 @@ fn match_template_score(
     // The request size is derived from the operands, because the allocation that fails never
     // yields a `Mat` to inspect; it is only formatted on the error path so the hot path does no
     // formatting work.
+    // A queued fault stands in for the error OpenCV would return when the allocation fails.
     let mut result = Mat::default();
-    if let Err(err) = match_template(mat, template, &mut result, TM_SQDIFF_NORMED, mask) {
+    let matched = injected_match_fault().map_or_else(
+        || match_template(mat, template, &mut result, TM_SQDIFF_NORMED, mask),
+        Err,
+    );
+    if let Err(err) = matched {
         error!(
             target: "backend/detect",
             "familiar card template match {}: {err}; {}; {}",
@@ -2315,7 +2381,8 @@ fn match_template_score(
     if let Err(err) = min_max_loc(&result, Some(&mut score), None, None, None, &no_array()) {
         error!(
             target: "backend/detect",
-            "familiar card score reduction failed: {err}; reduction of a {}x{} score map, {}",
+            "familiar card score reduction {}: {err}; reduction of a {}x{} score map, {}",
+            alloc_diag::failure_kind(&err),
             result.cols(),
             result.rows(),
             alloc_diag::commit_charge(),
@@ -2368,7 +2435,11 @@ fn detect_familiar_cards<T: MatTraitConst + ToInputArray>(bgr: &T) -> Vec<(Rect,
     }
 
     for card in cards {
-        let roi = bgr.roi(card).unwrap();
+        // A card whose region cannot be cut out is skipped rather than aborting the frame; the
+        // ROI failure is unrelated to the score collapse the comment below describes.
+        let Ok(roi) = bgr.roi(card) else {
+            continue;
+        };
         // A card whose score cannot be computed is dropped rather than aborting the detection.
         let (Some(score_rare), Some(score_epic)) = (
             match_template_score(&roi, &*TEMPLATE_RARE, &*TEMPLATE_MASK),
@@ -2980,10 +3051,21 @@ fn detect_template_multiple<T: ToInputArray + MatTraitConst>(
         matches.push(Ok((rect, score)));
     }
 
-    let template_size = template.size().unwrap();
+    let Ok(template_size) = template.size() else {
+        error!(
+            target: "backend/detect",
+            "template detection skipped: the template cannot report its size; {}",
+            alloc_diag::commit_charge(),
+        );
+        return vec![];
+    };
 
     let mut result = Mat::default();
-    if let Err(err) = match_template(mat, template, &mut result, TM_CCOEFF_NORMED, &mask) {
+    let matched = injected_match_fault().map_or_else(
+        || match_template(mat, template, &mut result, TM_CCOEFF_NORMED, &mask),
+        Err,
+    );
+    if let Err(err) = matched {
         // The image operand is only bound by `ToInputArray` here, so it cannot report its own
         // size; the template can. An allocation failure additionally names the byte count it
         // asked for inside `err` ("Failed to allocate N bytes"), which is the authoritative
@@ -3015,7 +3097,8 @@ fn detect_template_multiple<T: ToInputArray + MatTraitConst>(
             // failed allocation, so the shapes of the reduction operands are reported.
             error!(
                 target: "backend/detect",
-                "template score reduction failed: {err}; reduction of a {}x{} score map against a {}x{} template, {}",
+                "template score reduction {}: {err}; reduction of a {}x{} score map against a {}x{} template, {}",
+                alloc_diag::failure_kind(&err),
                 result.cols(),
                 result.rows(),
                 template_size.width,
@@ -3201,7 +3284,8 @@ fn extract_text_bboxes(
         if let Err(err) = min_max_loc(&text_score, None, Some(&mut max_score), None, None, &mask) {
             error!(
                 target: "backend/detect",
-                "text component score reduction failed: {err}; component {i}, score {}x{} against mask {}x{}, {}",
+                "text component score reduction {}: {err}; component {i}, score {}x{} against mask {}x{}, {}",
+                alloc_diag::failure_kind(&err),
                 text_score.cols(),
                 text_score.rows(),
                 mask.cols(),
@@ -3790,6 +3874,10 @@ mod tests {
             line.contains("9x9"),
             "the request is sized (16 - 8 + 1) per axis as OpenCV would: {line}"
         );
+        assert!(
+            line.contains("324 byte"),
+            "the byte count is pinned (9x9 elements of 4 bytes), so a sizing change breaks this: {line}"
+        );
     }
 
     /// The request size logged for an allocation failure is the size OpenCV would have asked
@@ -3804,7 +3892,7 @@ mod tests {
         assert_eq!(request.rows, 1080 - 32 + 1);
         assert_eq!(
             request.bytes(),
-            request.cols as usize * request.rows as usize * 4,
+            Some(request.cols as usize * request.rows as usize * 4),
             "a CV_32F correlation map is four bytes per element"
         );
 
@@ -3850,6 +3938,75 @@ mod tests {
         let empty = Mat::default();
         let empty_image = alloc_diag::describe_match(&empty, &small);
         assert!(empty_image.contains("does not fit"), "{empty_image}");
+    }
+
+    /// The allocation-failure branch is exercised with a real `StsNoMem`, injected at the seam,
+    /// so the degradation is demonstrated rather than inferred from an assertion failure.
+    #[test]
+    fn match_template_score_degrades_and_logs_an_actual_allocation_failure() {
+        let (logs, _guard) = capture_logs();
+        match_fault::clear();
+        match_fault::inject(opencv::Error::new(
+            opencv::core::StsNoMem,
+            "Failed to allocate 324 bytes",
+        ));
+
+        let mat = bgr_image(16, 16, 1.0);
+        let template = bgr_image(8, 8, 1.0);
+        let score = match_template_score(&mat, &template, &no_array());
+
+        assert_eq!(
+            score, None,
+            "a failed allocation degrades instead of panicking"
+        );
+
+        let lines = logs.lines();
+        let line = lines
+            .iter()
+            .find(|line| line.contains("familiar card template match"))
+            .unwrap_or_else(|| panic!("the failure is logged, got {lines:?}"));
+        assert!(
+            line.starts_with(Level::Error.as_str()),
+            "the failure is logged at error level: {line}"
+        );
+        assert!(
+            line.contains("allocation failed"),
+            "an out-of-memory failure is named as such, not as a rejected argument: {line}"
+        );
+        assert!(
+            line.contains("Failed to allocate 324 bytes"),
+            "OpenCV's own byte count is carried through: {line}"
+        );
+        assert!(
+            line.contains("requested 324 byte(s)"),
+            "the request the failed allocation needed is logged: {line}"
+        );
+        assert!(
+            line.contains("committed"),
+            "the diagnostic carries the process commit charge: {line}"
+        );
+    }
+
+    /// An injected fault is consumed by the call that observes it, so injection cannot leak into
+    /// later calls in the same thread.
+    #[test]
+    fn injected_faults_do_not_leak_into_later_calls() {
+        let (_logs, _guard) = capture_logs();
+        match_fault::clear();
+        match_fault::inject(opencv::Error::new(opencv::core::StsNoMem, "injected"));
+
+        let mat = bgr_image(16, 16, 1.0);
+        let template = bgr_image(8, 8, 1.0);
+
+        assert_eq!(
+            match_template_score(&mat, &template, &no_array()),
+            None,
+            "the first call observes the injected fault"
+        );
+        assert!(
+            match_template_score(&mat, &template, &no_array()).is_some(),
+            "the second call runs normally because the fault was consumed"
+        );
     }
 
     /// The diagnostic renders a readable request rather than a bare number.
