@@ -4060,6 +4060,33 @@ mod tests {
         assert_eq!(max_score, 0.0, "an empty reduction reports a zero maximum");
     }
 
+    /// The overflow arm of `bytes()` is reachable (unlike the `Display` arm on a 64-bit host,
+    /// which needs a request no real image can produce), so the sizing type is exercised rather
+    /// than trusted.
+    #[test]
+    fn alloc_request_reports_an_overflowing_size_as_absent() {
+        let request = alloc_diag::AllocRequest {
+            elements: usize::MAX,
+            elem_size: 4,
+            cols: 1,
+            rows: 1,
+            image_cols: 1,
+            image_rows: 1,
+            template_cols: 1,
+            template_rows: 1,
+        };
+
+        assert_eq!(
+            request.bytes(),
+            None,
+            "an overflowing product is reported as absent rather than saturated"
+        );
+        assert!(
+            request.to_string().contains("overflows"),
+            "the rendered request names the overflow instead of printing a saturated figure: {request}"
+        );
+    }
+
     /// The diagnostic renders a readable request rather than a bare number.
     #[test]
     fn alloc_request_renders_its_operands() {
