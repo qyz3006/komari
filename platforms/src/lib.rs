@@ -7,6 +7,7 @@ use crate::windows::{Handle, HandleKind};
 
 pub mod capture;
 pub mod input;
+pub mod memory;
 
 #[cfg(windows)]
 mod windows;

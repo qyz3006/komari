@@ -39,6 +39,161 @@ use strsim::jaro_winkler;
 use crate::mat::OwnedMat;
 use crate::{bridge::KeyKind, models::Localization};
 
+/// Diagnostics for OpenCV allocation failures.
+///
+/// OpenCV reports a failed allocation by throwing a C++ `cv::OutOfMemoryError`, which the
+/// `opencv` crate surfaces as `Err(opencv::Error)` with `code == StsNoMem` (-4). It is
+/// therefore an ordinary `Result`, not a process-fatal condition: an allocation failure should
+/// degrade the current detection and let the caller carry on.
+mod alloc_diag {
+    use std::fmt;
+
+    use opencv::{core::Code, prelude::MatTraitConst};
+
+    /// Describes an allocation a detection step was about to ask for.
+    ///
+    /// The size is computed arithmetically from the operands rather than read back from OpenCV,
+    /// because the allocation that fails never produces a `Mat` to inspect. `cv::matchTemplate`
+    /// sizes its result as `(image.cols - template.cols + 1) * (image.rows - template.rows + 1)`
+    /// `CV_32F` elements, so the request is fully determined by the inputs.
+    #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+    pub struct AllocRequest {
+        /// Elements the requested matrix has.
+        pub elements: usize,
+        /// Bytes a single element occupies.
+        pub elem_size: usize,
+        /// Width of the matrix that would have been allocated.
+        pub cols: i32,
+        /// Height of the matrix that would have been allocated.
+        pub rows: i32,
+        /// Width of the image the operation was applied to.
+        pub image_cols: i32,
+        /// Height of the image the operation was applied to.
+        pub image_rows: i32,
+        /// Width of the template the operation matched against.
+        pub template_cols: i32,
+        /// Height of the template the operation matched against.
+        pub template_rows: i32,
+    }
+
+    impl AllocRequest {
+        /// Sizes a correlation map for `match_template` from its operands.
+        ///
+        /// Returns `None` when the template does not fit inside the image at all, in which case
+        /// OpenCV refuses the operation with an assertion rather than attempting an allocation.
+        #[inline]
+        pub fn match_template(
+            image_cols: i32,
+            image_rows: i32,
+            template_cols: i32,
+            template_rows: i32,
+        ) -> Option<Self> {
+            if template_cols > image_cols || template_rows > image_rows {
+                return None;
+            }
+
+            let cols = image_cols - template_cols + 1;
+            let rows = image_rows - template_rows + 1;
+
+            Some(Self {
+                elements: cols as usize * rows as usize,
+                // `match_template` always produces a single-channel `CV_32F` correlation map.
+                elem_size: size_of::<f32>(),
+                cols,
+                rows,
+                image_cols,
+                image_rows,
+                template_cols,
+                template_rows,
+            })
+        }
+
+        /// Bytes the allocation would have requested.
+        #[inline]
+        pub fn bytes(&self) -> usize {
+            self.elements.saturating_mul(self.elem_size)
+        }
+    }
+
+    impl fmt::Display for AllocRequest {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            write!(
+                f,
+                "requested {} byte(s) ({}x{} elements of {} byte(s)) for a {}x{} image against a {}x{} template",
+                self.bytes(),
+                self.cols,
+                self.rows,
+                self.elem_size,
+                self.image_cols,
+                self.image_rows,
+                self.template_cols,
+                self.template_rows,
+            )
+        }
+    }
+
+    /// Classifies an `opencv` error for logging.
+    ///
+    /// Only `StsNoMem` is a genuine allocation failure; every other code is an assertion or an
+    /// argument error that the same site previously also turned into a panic. Reporting them
+    /// differently keeps a real out-of-memory condition distinguishable from a bad-input bug in
+    /// the log.
+    #[inline]
+    pub fn is_out_of_memory(err: &opencv::Error) -> bool {
+        err.code_as_enum() == Some(Code::StsNoMem)
+    }
+
+    /// Names the failure for a log line, using `is_out_of_memory`'s classification.
+    #[inline]
+    pub fn failure_kind(err: &opencv::Error) -> &'static str {
+        if is_out_of_memory(err) {
+            "allocation failed"
+        } else {
+            "argument rejected"
+        }
+    }
+
+    /// Describes the correlation map an upcoming `match_template` would allocate.
+    ///
+    /// The size is derived from the operands rather than read back from OpenCV, because the
+    /// allocation that fails never produces a `Mat` to inspect.
+    #[inline]
+    pub fn describe_match(mat: &impl MatTraitConst, template: &impl MatTraitConst) -> String {
+        match (mat.size(), template.size()) {
+            (Ok(mat_size), Ok(template_size)) => AllocRequest::match_template(
+                mat_size.width,
+                mat_size.height,
+                template_size.width,
+                template_size.height,
+            )
+            .map_or_else(
+                || "template does not fit the image".to_owned(),
+                |request| request.to_string(),
+            ),
+            // Defensive: `Mat::size` does not fail for a valid `Mat` (an empty one reports
+            // 0x0), so this is not expected to be reached. It is kept so that a future operand
+            // type that cannot report its size still produces a usable failure point.
+            _ => "operand size unavailable".to_owned(),
+        }
+    }
+
+    /// Renders the process's current commit charge for a diagnostic log line.
+    ///
+    /// Commit charge is the figure that explains an allocation failure while physical memory
+    /// still looks plentiful: the system commit limit is physical memory plus the page files.
+    /// Working set size cannot show that, so it is deliberately not logged.
+    pub fn commit_charge() -> String {
+        match platforms::memory::process_commit_charge() {
+            Some(charge) => format!(
+                "{} MiB committed (peak {} MiB)",
+                charge.current / 1024 / 1024,
+                charge.peak / 1024 / 1024,
+            ),
+            None => "commit charge unavailable".to_owned(),
+        }
+    }
+}
+
 #[derive(Debug, Copy, Clone)]
 pub struct Arrow {
     pub key: KeyKind,
@@ -2122,6 +2277,55 @@ fn detect_familiar_hover_level<T: ToInputArray + MatTraitConst>(bgr: &T) -> Resu
     )
 }
 
+/// Scores how closely `template` matches `mat`, or `None` when the score cannot be computed.
+///
+/// Both operations below are fallible: `match_template` allocates the correlation map and
+/// raises `StsNoMem` when that allocation fails, and `min_max_loc` rejects an empty or
+/// mismatched operand with an assertion. Neither is a reason to abort the process, so both
+/// degrade to `None` and the caller drops this candidate.
+///
+/// Note that `min_max_loc` itself allocates nothing: `cv::minMaxIdx` has no allocation on any
+/// path, so a failure there is always an argument or assertion error, never an out-of-memory
+/// condition. That distinction is carried into the log line.
+#[inline]
+fn match_template_score(
+    mat: &(impl ToInputArray + MatTraitConst),
+    template: &(impl ToInputArray + MatTraitConst),
+    mask: &impl ToInputArray,
+) -> Option<f64> {
+    // The request size is derived from the operands, because the allocation that fails never
+    // yields a `Mat` to inspect; it is only formatted on the error path so the hot path does no
+    // formatting work.
+    let mut result = Mat::default();
+    if let Err(err) = match_template(mat, template, &mut result, TM_SQDIFF_NORMED, mask) {
+        error!(
+            target: "backend/detect",
+            "familiar card template match {}: {err}; {}; {}",
+            alloc_diag::failure_kind(&err),
+            alloc_diag::describe_match(mat, template),
+            alloc_diag::commit_charge(),
+        );
+        return None;
+    }
+
+    // `min_max_loc` allocates nothing, so this failure is always a rejected operand (an
+    // assertion) rather than an allocation failure. The operands are reported instead of a
+    // request size because no allocation is being requested here.
+    let mut score = 0f64;
+    if let Err(err) = min_max_loc(&result, Some(&mut score), None, None, None, &no_array()) {
+        error!(
+            target: "backend/detect",
+            "familiar card score reduction failed: {err}; reduction of a {}x{} score map, {}",
+            result.cols(),
+            result.rows(),
+            alloc_diag::commit_charge(),
+        );
+        return None;
+    }
+
+    Some(score)
+}
+
 fn detect_familiar_cards<T: MatTraitConst + ToInputArray>(bgr: &T) -> Vec<(Rect, FamiliarRank)> {
     static TEMPLATE_RARE: LazyLock<Mat> = LazyLock::new(|| {
         imgcodecs::imdecode(
@@ -2145,19 +2349,6 @@ fn detect_familiar_cards<T: MatTraitConst + ToInputArray>(bgr: &T) -> Vec<(Rect,
         .unwrap()
     });
 
-    #[inline]
-    fn match_template_score(
-        mat: &impl ToInputArray,
-        template: &impl ToInputArray,
-        mask: &impl ToInputArray,
-    ) -> f64 {
-        let mut result = Mat::default();
-        let mut score = 0f64;
-        match_template(mat, template, &mut result, TM_SQDIFF_NORMED, mask).unwrap();
-        min_max_loc(&result, Some(&mut score), None, None, None, &no_array()).unwrap();
-        score
-    }
-
     // The current method would match all card without distinguishing rarity
     let cards = detect_template_multiple(
         bgr,
@@ -2178,8 +2369,13 @@ fn detect_familiar_cards<T: MatTraitConst + ToInputArray>(bgr: &T) -> Vec<(Rect,
 
     for card in cards {
         let roi = bgr.roi(card).unwrap();
-        let score_rare = match_template_score(&roi, &*TEMPLATE_RARE, &*TEMPLATE_MASK);
-        let score_epic = match_template_score(&roi, &*TEMPLATE_EPIC, &*TEMPLATE_MASK);
+        // A card whose score cannot be computed is dropped rather than aborting the detection.
+        let (Some(score_rare), Some(score_epic)) = (
+            match_template_score(&roi, &*TEMPLATE_RARE, &*TEMPLATE_MASK),
+            match_template_score(&roi, &*TEMPLATE_EPIC, &*TEMPLATE_MASK),
+        ) else {
+            continue;
+        };
         // TODO: If matching all rarities, it will probably be easier since just need to
         // pick lowest score
         if score_rare < 0.14 || score_epic < 0.14 {
@@ -2784,27 +2980,53 @@ fn detect_template_multiple<T: ToInputArray + MatTraitConst>(
         matches.push(Ok((rect, score)));
     }
 
+    let template_size = template.size().unwrap();
+
     let mut result = Mat::default();
     if let Err(err) = match_template(mat, template, &mut result, TM_CCOEFF_NORMED, &mask) {
-        error!(target: "backend/detect", "template detection error {err}");
+        // The image operand is only bound by `ToInputArray` here, so it cannot report its own
+        // size; the template can. An allocation failure additionally names the byte count it
+        // asked for inside `err` ("Failed to allocate N bytes"), which is the authoritative
+        // figure for the failed request.
+        error!(
+            target: "backend/detect",
+            "template detection {}: {err}; against a {}x{} template; {}",
+            alloc_diag::failure_kind(&err),
+            template_size.width,
+            template_size.height,
+            alloc_diag::commit_charge(),
+        );
         return vec![];
     }
-
-    let template_size = template.size().unwrap();
     let max_matches = max_matches.max(1);
     let mut matches = Vec::new();
     while matches.len() < max_matches {
         let mut score = 0f64;
         let mut loc = Point::default();
-        min_max_loc(
+        if let Err(err) = min_max_loc(
             &result,
             None,
             Some(&mut score),
             None,
             Some(&mut loc),
             &no_array(),
-        )
-        .unwrap();
+        ) {
+            // See `match_template_score`: a `min_max_loc` failure is a rejected operand, not a
+            // failed allocation, so the shapes of the reduction operands are reported.
+            error!(
+                target: "backend/detect",
+                "template score reduction failed: {err}; reduction of a {}x{} score map against a {}x{} template, {}",
+                result.cols(),
+                result.rows(),
+                template_size.width,
+                template_size.height,
+                alloc_diag::commit_charge(),
+            );
+            matches.push(Err(
+                anyhow::Error::new(err).context("template score reduction failed")
+            ));
+            break;
+        }
         if score < threshold {
             matches.push(Err(anyhow!("template not found").context(score)));
             break;
@@ -2971,9 +3193,23 @@ fn extract_text_bboxes(
             continue;
         }
         let mut mask = Mat::default();
-        let mut max_score = 0.0f64;
         compare(&labels, &Scalar::all(i as f64), &mut mask, CMP_EQ).unwrap();
-        min_max_loc(&text_score, None, Some(&mut max_score), None, None, &mask).unwrap();
+        // A component whose score cannot be reduced is skipped rather than aborting the frame.
+        // The only failure `min_max_loc` can raise here is an operand assertion: `cv::minMaxIdx`
+        // allocates nothing, so `StsNoMem` is not reachable on this path.
+        let mut max_score = 0.0f64;
+        if let Err(err) = min_max_loc(&text_score, None, Some(&mut max_score), None, None, &mask) {
+            error!(
+                target: "backend/detect",
+                "text component score reduction failed: {err}; component {i}, score {}x{} against mask {}x{}, {}",
+                text_score.cols(),
+                text_score.rows(),
+                mask.cols(),
+                mask.rows(),
+                alloc_diag::commit_charge(),
+            );
+            continue;
+        }
         if max_score < TEXT_SCORE_THRESHOLD {
             continue;
         }
@@ -3361,4 +3597,204 @@ fn build_session(model: &[u8]) -> Result<Session> {
     Ok(Session::builder()?
         .with_execution_providers([CUDAExecutionProvider::default().build()])?
         .commit_from_memory(model)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use log::{Level, LevelFilter, Log, Metadata, Record};
+
+    use super::*;
+
+    /// A logger that keeps every record it is handed, so a test can assert on what would have
+    /// been written to the real log.
+    #[derive(Clone, Default)]
+    struct LogCapture {
+        records: Arc<Mutex<Vec<String>>>,
+    }
+
+    impl LogCapture {
+        fn lines(&self) -> Vec<String> {
+            self.records.lock().unwrap().clone()
+        }
+    }
+
+    impl Log for LogCapture {
+        fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
+            true
+        }
+
+        fn log(&self, record: &Record<'_>) {
+            self.records
+                .lock()
+                .unwrap()
+                .push(format!("{} {}", record.level(), record.args()));
+        }
+
+        fn flush(&self) {}
+    }
+
+    /// Serialises the tests that install a logger: `log` allows a single logger per process, so
+    /// installing one twice would fail and the assertions would see no records.
+    static LOGGER: Mutex<()> = Mutex::new(());
+
+    fn capture_logs() -> (LogCapture, std::sync::MutexGuard<'static, ()>) {
+        let guard = LOGGER.lock().unwrap_or_else(|err| err.into_inner());
+        let capture = LogCapture::default();
+        log::set_boxed_logger(Box::new(capture.clone())).expect("no logger is installed yet");
+        log::set_max_level(LevelFilter::Trace);
+        (capture, guard)
+    }
+
+    /// Builds a solid 3-channel image of the given size, filled with `value`.
+    fn bgr_image(rows: i32, cols: i32, value: f64) -> Mat {
+        let mut mat = Mat::zeros(rows, cols, CV_32FC3).unwrap().to_mat().unwrap();
+        mat.set_scalar(Scalar::all(value)).unwrap();
+        mat
+    }
+
+    /// The normal path still produces the exact same score as before the change: an image that
+    /// contains the template verbatim scores a perfect (zero) sum of squared differences.
+    #[test]
+    fn match_template_score_reports_a_perfect_match() {
+        let template = bgr_image(8, 8, 1.0);
+        let mat = bgr_image(32, 32, 1.0);
+
+        let score = match_template_score(&mat, &template, &no_array())
+            .expect("a plain match between two valid operands computes a score");
+
+        assert!(
+            score.abs() < 1e-6,
+            "the template appears verbatim, so the normalized score is 0, got {score}"
+        );
+    }
+
+    /// The normal path reports a worse score when the template is not present, so the function
+    /// is still measuring what it measured before.
+    #[test]
+    fn match_template_score_reports_a_poor_match() {
+        let template = bgr_image(8, 8, 1.0);
+        // A uniform image of a different colour: nothing in it matches the template.
+        let mat = bgr_image(32, 32, 200.0);
+
+        let score = match_template_score(&mat, &template, &no_array())
+            .expect("a plain match between two valid operands computes a score");
+
+        assert!(
+            score > 1e-6,
+            "a mismatched region must not score as a perfect match, got {score}"
+        );
+    }
+
+    /// A template that does not fit the image is an OpenCV assertion, not an allocation
+    /// failure. The call must return `None` and log the rejected argument together with the
+    /// computed request size, and must not panic.
+    #[test]
+    fn match_template_score_degrades_and_logs_when_the_template_does_not_fit() {
+        let (logs, _guard) = capture_logs();
+        let mat = bgr_image(16, 16, 1.0);
+        let template = bgr_image(64, 64, 1.0);
+
+        let score = match_template_score(&mat, &template, &no_array());
+
+        assert_eq!(
+            score, None,
+            "an impossible match degrades instead of panicking"
+        );
+
+        let lines = logs.lines();
+        let line = lines
+            .iter()
+            .find(|line| line.contains("familiar card template match"))
+            .unwrap_or_else(|| panic!("the failure is logged, got {lines:?}"));
+        assert!(
+            line.starts_with(Level::Error.as_str()),
+            "the failure is logged at error level: {line}"
+        );
+        assert!(
+            line.contains("argument rejected"),
+            "a non-allocation failure is distinguished from out of memory: {line}"
+        );
+        assert!(
+            line.contains("template does not fit the image"),
+            "the failure point carries the computed request size: {line}"
+        );
+        assert!(
+            line.contains("committed"),
+            "the diagnostic carries the process commit charge: {line}"
+        );
+    }
+
+    /// The request size logged for an allocation failure is the size OpenCV would have asked
+    /// for: `(image - template + 1)` in each axis, four bytes per element for the `CV_32F`
+    /// correlation map.
+    #[test]
+    fn alloc_request_sizes_the_correlation_map_like_opencv_does() {
+        let request = alloc_diag::AllocRequest::match_template(1920, 1080, 24, 32)
+            .expect("the template fits the image");
+
+        assert_eq!(request.cols, 1920 - 24 + 1);
+        assert_eq!(request.rows, 1080 - 32 + 1);
+        assert_eq!(
+            request.bytes(),
+            request.cols as usize * request.rows as usize * 4,
+            "a CV_32F correlation map is four bytes per element"
+        );
+
+        assert_eq!(
+            alloc_diag::AllocRequest::match_template(16, 16, 64, 64),
+            None,
+            "a template larger than the image is refused rather than sized"
+        );
+    }
+
+    /// `min_max_loc` allocates nothing, so only `StsNoMem` may be reported as an allocation
+    /// failure; an assertion is reported as a rejected argument instead.
+    #[test]
+    fn out_of_memory_classification_is_specific() {
+        let no_mem = opencv::Error::new(opencv::core::StsNoMem, "Failed to allocate 1234 bytes");
+        let assertion = opencv::Error::new(opencv::core::StsAssert, "assertion failed");
+
+        assert!(alloc_diag::is_out_of_memory(&no_mem));
+        assert!(!alloc_diag::is_out_of_memory(&assertion));
+
+        // The two cases must reach the log with distinguishable text.
+        assert_eq!(alloc_diag::failure_kind(&no_mem), "allocation failed");
+        assert_eq!(alloc_diag::failure_kind(&assertion), "argument rejected");
+    }
+
+    /// The request the failure log carries is derived from the operands, and every way of
+    /// failing to derive it still yields a usable failure point.
+    #[test]
+    fn describe_match_always_names_a_failure_point() {
+        let image = bgr_image(50, 100, 1.0);
+        let small = bgr_image(10, 10, 1.0);
+        let large = bgr_image(200, 200, 1.0);
+
+        let sized = alloc_diag::describe_match(&image, &small);
+        assert!(sized.contains("91x41"), "{sized}");
+        assert!(sized.contains("requested"), "{sized}");
+
+        let does_not_fit = alloc_diag::describe_match(&image, &large);
+        assert!(does_not_fit.contains("does not fit"), "{does_not_fit}");
+
+        // A default `Mat` reports a 0x0 size rather than an error, so it lands in the
+        // "does not fit" branch: no template fits an empty image.
+        let empty = Mat::default();
+        let empty_image = alloc_diag::describe_match(&empty, &small);
+        assert!(empty_image.contains("does not fit"), "{empty_image}");
+    }
+
+    /// The diagnostic renders a readable request rather than a bare number.
+    #[test]
+    fn alloc_request_renders_its_operands() {
+        let request = alloc_diag::AllocRequest::match_template(100, 50, 10, 10).unwrap();
+        let rendered = request.to_string();
+
+        assert!(rendered.contains("requested"), "{rendered}");
+        assert!(rendered.contains("91x41"), "{rendered}");
+        assert!(rendered.contains("100x50"), "{rendered}");
+        assert!(rendered.contains("10x10"), "{rendered}");
+    }
 }
