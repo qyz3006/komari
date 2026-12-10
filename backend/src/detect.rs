@@ -2345,19 +2345,22 @@ fn injected_match_fault() -> Option<opencv::Error> {
 /// mismatched operand with an assertion. Neither is a reason to abort the process, so both
 /// degrade to `None` and the caller drops this candidate.
 ///
-/// Note that `min_max_loc` itself allocates nothing: `cv::minMaxIdx` has no allocation on any
-/// path, so a failure there is always an argument or assertion error, never an out-of-memory
-/// condition. That distinction is carried into the log line.
+/// The two failures are not the same kind of event. `cv::minMaxIdx` in OpenCV 4.11 performs no
+/// allocation that can fail (it reduces an existing buffer), so the realistic failure of
+/// `min_max_loc` is a rejected operand. That is a property of the OpenCV version this was read
+/// against, not a guarantee, which is why the log still classifies every failure through
+/// `alloc_diag::failure_kind` instead of assuming which one occurred.
 #[inline]
 fn match_template_score(
     mat: &(impl ToInputArray + MatTraitConst),
     template: &(impl ToInputArray + MatTraitConst),
     mask: &impl ToInputArray,
 ) -> Option<f64> {
+    // A queued fault, if a test set one, stands in for the error OpenCV would return when the
+    // allocation fails; in production `injected_match_fault` is always `None`.
     // The request size is derived from the operands, because the allocation that fails never
     // yields a `Mat` to inspect; it is only formatted on the error path so the hot path does no
     // formatting work.
-    // A queued fault stands in for the error OpenCV would return when the allocation fails.
     let mut result = Mat::default();
     let matched = injected_match_fault().map_or_else(
         || match_template(mat, template, &mut result, TM_SQDIFF_NORMED, mask),
@@ -2374,9 +2377,10 @@ fn match_template_score(
         return None;
     }
 
-    // `min_max_loc` allocates nothing, so this failure is always a rejected operand (an
-    // assertion) rather than an allocation failure. The operands are reported instead of a
-    // request size because no allocation is being requested here.
+    // `cv::minMaxIdx` reduces an existing buffer rather than allocating one, so this is
+    // realistically a rejected operand. The classification above reports what actually
+    // happened rather than assuming it, and the operands are reported instead of a request
+    // size because no allocation is being requested here.
     let mut score = 0f64;
     if let Err(err) = min_max_loc(&result, Some(&mut score), None, None, None, &no_array()) {
         error!(
@@ -3070,6 +3074,12 @@ fn detect_template_multiple<T: ToInputArray + MatTraitConst>(
         // size; the template can. An allocation failure additionally names the byte count it
         // asked for inside `err` ("Failed to allocate N bytes"), which is the authoritative
         // figure for the failed request.
+        //
+        // Degrading to an empty result is deliberate but lossy: callers that treat an empty
+        // result as "the element is absent" cannot tell it apart from "this frame could not be
+        // examined". The error-level line above is the only signal separating the two, so a
+        // caller that must distinguish them has to consult the log. Widening the return type
+        // would change every caller and is left to a separate change.
         error!(
             target: "backend/detect",
             "template detection {}: {err}; against a {}x{} template; {}",
@@ -3278,8 +3288,9 @@ fn extract_text_bboxes(
         let mut mask = Mat::default();
         compare(&labels, &Scalar::all(i as f64), &mut mask, CMP_EQ).unwrap();
         // A component whose score cannot be reduced is skipped rather than aborting the frame.
-        // The only failure `min_max_loc` can raise here is an operand assertion: `cv::minMaxIdx`
-        // allocates nothing, so `StsNoMem` is not reachable on this path.
+        // `cv::minMaxIdx` reduces an existing buffer instead of allocating one, so the
+        // realistic failure here is a rejected operand; the log classifies the actual error
+        // rather than assuming that, so an unexpected out-of-memory would still be named.
         let mut max_score = 0.0f64;
         if let Err(err) = min_max_loc(&text_score, None, Some(&mut max_score), None, None, &mask) {
             error!(
