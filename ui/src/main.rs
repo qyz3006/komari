@@ -20,7 +20,7 @@ use dioxus::{
     prelude::*,
 };
 use fern::Dispatch;
-use log::LevelFilter;
+use log::{Level, LevelFilter};
 use minimap::MinimapScreen;
 use rand::distr::{Alphanumeric, SampleString};
 use settings::SettingsScreen;
@@ -58,12 +58,43 @@ static TABS: LazyLock<Vec<String>> = LazyLock::new(|| {
     ]
 });
 
-fn main() {
-    let level = if cfg!(debug_assertions) {
+/// Global log level: debug builds keep everything, release builds keep INFO and above.
+fn log_level() -> LevelFilter {
+    if cfg!(debug_assertions) {
         LevelFilter::Debug
     } else {
         LevelFilter::Info
-    };
+    }
+}
+
+/// Decides which records reach stdout and `log.txt`.
+///
+/// Which module a record came from and how severe it is are two independent axes, so
+/// the filter tests both. Our own `backend`/`ui` modules are kept at any level;
+/// everything else has to earn its place by severity, which keeps third-party
+/// `debug`/`trace` chatter out while letting faults through.
+///
+/// The severity arm is what makes panics visible: `log_panics::init()` reports with
+/// the literal target `panic` (`error!(target: "panic", ...)`), so a target-only
+/// filter silently swallowed every panic in release builds — the reason a missing
+/// panic line in #1 was misread as "not a panic crash". Third-party crates (`tao`,
+/// `wry`, `opencv`) report real faults the same way, so `warn` and above are kept
+/// regardless of target; their `info` and below are still dropped.
+///
+/// The accepted cost: third-party crates can repeat warnings we cannot act on
+/// (`tao`/`winit` do this on the windowing path), and `log.txt` is opened once and
+/// never rotated, so that noise accumulates for the life of the process. Repeated
+/// warnings are still cheaper than losing the one line that explains a crash —
+/// `log.txt` is the durable surface here, since release builds are
+/// `windows_subsystem = "windows"` and have no console attached to stdout.
+fn should_log(metadata: &log::Metadata) -> bool {
+    let target = metadata.target();
+    // `log::Level` is `Ord` by design (Error < Warn < Info < Debug < Trace), so this
+    // compares severity, not identity: Error and Warn pass, Info and below do not.
+    target.starts_with("backend") || target.starts_with("ui") || metadata.level() <= Level::Warn
+}
+
+fn main() {
     Dispatch::new()
         .format(|out, message, record| {
             out.finish(format_args!(
@@ -74,11 +105,8 @@ fn main() {
                 message
             ))
         })
-        .level(level)
-        .filter(|metadata| {
-            let target = metadata.target();
-            target.starts_with("backend") || target.starts_with("ui")
-        })
+        .level(log_level())
+        .filter(should_log)
         .chain(stdout())
         .chain(fern::log_file(current_exe().unwrap().parent().unwrap().join("log.txt")).unwrap())
         .apply()
@@ -203,5 +231,50 @@ fn Tab(name: String, selected: bool, on_click: EventHandler) -> Element {
             },
             p { class: "text-primary-text font-medium", {name} }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use log::{Level, Metadata};
+
+    use super::should_log;
+
+    fn record(level: Level, target: &'static str) -> Metadata<'static> {
+        Metadata::builder().level(level).target(target).build()
+    }
+
+    // `log_panics::init()` reports with the literal target `panic`; a target-only
+    // filter dropped it, which is the bug this guards.
+    #[test]
+    fn keeps_panic_records() {
+        assert!(should_log(&record(Level::Error, "panic")));
+    }
+
+    #[test]
+    fn keeps_third_party_faults() {
+        assert!(should_log(&record(Level::Error, "opencv::error")));
+        assert!(should_log(&record(
+            Level::Warn,
+            "tao::platform::windows::runner"
+        )));
+        assert!(should_log(&record(Level::Error, "dioxus::desktop")));
+    }
+
+    #[test]
+    fn keeps_our_own_records() {
+        assert!(should_log(&record(Level::Debug, "backend/player")));
+        assert!(should_log(&record(Level::Debug, "ui/actions")));
+        assert!(should_log(&record(Level::Info, "backend/services")));
+    }
+
+    #[test]
+    fn still_drops_third_party_chatter() {
+        assert!(!should_log(&record(
+            Level::Debug,
+            "tao::platform::windows::runner"
+        )));
+        assert!(!should_log(&record(Level::Info, "wry::webview")));
+        assert!(!should_log(&record(Level::Trace, "dioxus::core")));
     }
 }
