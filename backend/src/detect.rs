@@ -3601,7 +3601,7 @@ fn build_session(model: &[u8]) -> Result<Session> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Arc, Mutex};
+    use std::sync::{Arc, Mutex, OnceLock};
 
     use log::{Level, LevelFilter, Log, Metadata, Record};
 
@@ -3617,6 +3617,11 @@ mod tests {
     impl LogCapture {
         fn lines(&self) -> Vec<String> {
             self.records.lock().unwrap().clone()
+        }
+
+        /// Drops everything captured so far, so a test only sees its own records.
+        fn clear(&self) {
+            self.records.lock().unwrap().clear();
         }
     }
 
@@ -3635,15 +3640,28 @@ mod tests {
         fn flush(&self) {}
     }
 
-    /// Serialises the tests that install a logger: `log` allows a single logger per process, so
-    /// installing one twice would fail and the assertions would see no records.
+    /// Serialises the tests that capture logs, so each sees only its own records.
     static LOGGER: Mutex<()> = Mutex::new(());
+
+    /// The process-wide capture. `log` accepts a single logger for the whole process, so it is
+    /// installed once and every test then reads from (and clears) this same buffer.
+    static CAPTURE: OnceLock<LogCapture> = OnceLock::new();
 
     fn capture_logs() -> (LogCapture, std::sync::MutexGuard<'static, ()>) {
         let guard = LOGGER.lock().unwrap_or_else(|err| err.into_inner());
-        let capture = LogCapture::default();
-        log::set_boxed_logger(Box::new(capture.clone())).expect("no logger is installed yet");
-        log::set_max_level(LevelFilter::Trace);
+        let capture = CAPTURE
+            .get_or_init(|| {
+                let capture = LogCapture::default();
+                // `set_boxed_logger` needs the `log` crate's `std` feature, which this workspace
+                // does not enable; `set_logger` only needs pointer atomics. The logger must outlive
+                // the process, hence the leak.
+                let logger: &'static LogCapture = Box::leak(Box::new(capture.clone()));
+                log::set_logger(logger).expect("the test logger is installed exactly once");
+                log::set_max_level(LevelFilter::Trace);
+                capture
+            })
+            .clone();
+        capture.clear();
         (capture, guard)
     }
 
@@ -3687,20 +3705,23 @@ mod tests {
         );
     }
 
-    /// A template that does not fit the image is an OpenCV assertion, not an allocation
-    /// failure. The call must return `None` and log the rejected argument together with the
-    /// computed request size, and must not panic.
+    /// An operand OpenCV rejects is an assertion, not an allocation failure. The call must
+    /// return `None` and log the rejected argument, and must not panic.
+    ///
+    /// An empty image is the operand that actually trips the assertion. Note that a template
+    /// merely *larger* than the image is **not** rejected: OpenCV accepts it and produces a score
+    /// map of its own choosing, so it does not exercise the failure path at all.
     #[test]
-    fn match_template_score_degrades_and_logs_when_the_template_does_not_fit() {
+    fn match_template_score_degrades_and_logs_when_an_operand_is_rejected() {
         let (logs, _guard) = capture_logs();
-        let mat = bgr_image(16, 16, 1.0);
-        let template = bgr_image(64, 64, 1.0);
+        let mat = Mat::default();
+        let template = bgr_image(8, 8, 1.0);
 
         let score = match_template_score(&mat, &template, &no_array());
 
         assert_eq!(
             score, None,
-            "an impossible match degrades instead of panicking"
+            "a rejected operand degrades instead of panicking"
         );
 
         let lines = logs.lines();
@@ -3717,12 +3738,57 @@ mod tests {
             "a non-allocation failure is distinguished from out of memory: {line}"
         );
         assert!(
-            line.contains("template does not fit the image"),
-            "the failure point carries the computed request size: {line}"
+            line.contains("does not fit"),
+            "the failure point names why no request size could be computed: {line}"
         );
         assert!(
             line.contains("committed"),
             "the diagnostic carries the process commit charge: {line}"
+        );
+    }
+
+    /// When OpenCV rejects operands whose sizes *do* fit, the request size is still computable
+    /// and is what the log must carry: a channel mismatch is rejected before any correlation map
+    /// is allocated, so the size denotes what would have been requested.
+    #[test]
+    fn match_template_score_logs_the_request_size_for_a_rejected_but_sized_match() {
+        let (logs, _guard) = capture_logs();
+        let mat = bgr_image(16, 16, 1.0);
+        let template = bgr_image(8, 8, 1.0);
+        // A single-channel template against a three-channel image is rejected by OpenCV.
+        let gray = Mat::zeros(8, 8, opencv::core::CV_32FC1)
+            .unwrap()
+            .to_mat()
+            .unwrap();
+        assert_ne!(
+            gray.channels(),
+            template.channels(),
+            "the fixture must differ in channel count to be rejected"
+        );
+
+        let score = match_template_score(&mat, &gray, &no_array());
+
+        assert_eq!(
+            score, None,
+            "a channel mismatch degrades instead of panicking"
+        );
+
+        let lines = logs.lines();
+        let line = lines
+            .iter()
+            .find(|line| line.contains("familiar card template match"))
+            .unwrap_or_else(|| panic!("the failure is logged, got {lines:?}"));
+        assert!(
+            line.contains("argument rejected"),
+            "a non-allocation failure is distinguished from out of memory: {line}"
+        );
+        assert!(
+            line.contains("requested"),
+            "the log carries the request size the failed allocation would have needed: {line}"
+        );
+        assert!(
+            line.contains("9x9"),
+            "the request is sized (16 - 8 + 1) per axis as OpenCV would: {line}"
         );
     }
 
