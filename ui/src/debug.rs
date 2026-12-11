@@ -32,7 +32,7 @@ pub fn DebugScreen() -> Element {
 
     rsx! {
         div { class: "flex flex-col h-full overflow-y-auto",
-            Section { title: "Debug",
+            Section { title: "调试",
                 div { class: "grid grid-cols-2 gap-3",
                     Button {
                         style: ButtonStyle::Secondary,
@@ -40,7 +40,7 @@ pub fn DebugScreen() -> Element {
                             test_spin_rune().await;
                         },
 
-                        "Test spin rune"
+                        "测试旋转符文"
                     }
                     Button {
                         style: ButtonStyle::Secondary,
@@ -48,7 +48,7 @@ pub fn DebugScreen() -> Element {
                             test_violetta().await;
                         },
 
-                        "Test Violetta"
+                        "测试碧欧蕾塔"
                     }
                     Button {
                         style: ButtonStyle::Secondary,
@@ -56,7 +56,7 @@ pub fn DebugScreen() -> Element {
                             test_transparent_shape(TransparentShapeDifficulty::Normal).await;
                         },
 
-                        "Test transparent shape normal"
+                        "测试透明图形（普通）"
                     }
                     Button {
                         style: ButtonStyle::Secondary,
@@ -64,7 +64,7 @@ pub fn DebugScreen() -> Element {
                             test_transparent_shape(TransparentShapeDifficulty::Hard).await;
                         },
 
-                        "Test transparent shape hard"
+                        "测试透明图形（困难）"
                     }
                     Button {
                         style: ButtonStyle::Secondary,
@@ -73,9 +73,9 @@ pub fn DebugScreen() -> Element {
                         },
 
                         if state().is_recording {
-                            "Stop recording"
+                            "停止录制"
                         } else {
-                            "Start recording"
+                            "开始录制"
                         }
                     }
                     Button {
@@ -85,9 +85,9 @@ pub fn DebugScreen() -> Element {
                         },
 
                         if state().is_rune_auto_saving {
-                            "Stop auto saving rune"
+                            "停止自动保存符文"
                         } else {
-                            "Start auto saving rune"
+                            "开始自动保存符文"
                         }
                     }
                     Button {
@@ -98,9 +98,9 @@ pub fn DebugScreen() -> Element {
                         },
 
                         if state().is_lie_detector_auto_recording {
-                            "Stop auto record lie detector"
+                            "停止自动记录测谎仪"
                         } else {
-                            "Start auto record lie detector"
+                            "开始自动记录测谎仪"
                         }
                     }
                 }
@@ -155,12 +155,12 @@ impl RotatorDebugState {
                 to_front,
             } => {
                 let text = format!(
-                    "{:.2}s  Enqueued  {:?}  {}  (len={}) {}",
+                    "{:.2}s 入队 {:?} {}（长度={}）{}",
                     *at as f64 / 1000.0,
                     kind,
                     action.label,
                     queue_len,
-                    if *to_front { "[front]" } else { "" }
+                    if *to_front { "[置顶]" } else { "" }
                 );
                 self.push_timeline(TimelineEntry {
                     text,
@@ -182,7 +182,7 @@ impl RotatorDebugState {
             }
             RotatorDebugEvent::Dispatched { at, kind, action } => {
                 let text = format!(
-                    "{:.2}s  Dispatched  {:?}  {}",
+                    "{:.2}s 派发 {:?} {}",
                     *at as f64 / 1000.0,
                     kind,
                     action.label
@@ -203,7 +203,7 @@ impl RotatorDebugState {
             }
             RotatorDebugEvent::Blocked { at, reason } => {
                 self.player_block_reason = reason.clone();
-                let text = format!("{:.2}s  Blocked  {:?}", *at as f64 / 1000.0, reason);
+                let text = format!("{:.2}s 阻塞 {:?}", *at as f64 / 1000.0, reason);
                 self.push_timeline(TimelineEntry {
                     text,
                     is_warn: false,
@@ -220,14 +220,14 @@ impl RotatorDebugState {
                     let cooldown_str = cooldown_remaining_ms
                         .map(|ms| {
                             if ms <= 0 {
-                                "ready".to_string()
+                                "就绪".to_string()
                             } else {
                                 format!("{:.1}s", ms as f64 / 1000.0)
                             }
                         })
                         .unwrap_or_default();
                     let text = format!(
-                        "{:.2}s  IgnoredWhileInQueue  {}  cooldown={}",
+                        "{:.2}s 队列中忽略 {} 冷却={}",
                         *at as f64 / 1000.0,
                         action.label,
                         cooldown_str
@@ -322,7 +322,7 @@ pub fn RotatorDebugPanel() -> Element {
     let paused = debug.read().paused;
 
     rsx! {
-        Section { title: "Rotator Debug",
+        Section { title: "轮转器调试",
             // Controls row
             div { class: "flex gap-2 mb-2",
                 Button {
@@ -337,28 +337,28 @@ pub fn RotatorDebugPanel() -> Element {
                             }
                         });
                     },
-                    if enabled { "Disable" } else { "Enable" }
+                    if enabled { "禁用" } else { "启用" }
                 }
                 Button {
                     style: if paused { ButtonStyle::Primary } else { ButtonStyle::Secondary },
                     on_click: move |_| {
                         debug.with_mut(|d| d.paused = !d.paused);
                     },
-                    if paused { "Resume" } else { "Pause" }
+                    if paused { "继续" } else { "暂停" }
                 }
             }
 
             if enabled {
                 // ① Queues
                 div { class: "mb-3",
-                    div { class: "text-xs text-primary-text font-medium mb-1", "① Queues" }
+                    div { class: "text-xs text-primary-text font-medium mb-1", "① 队列" }
                     div { class: "flex gap-3 flex-wrap",
                         // Priority queue
                         div { class: "flex-1 min-w-32",
-                            div { class: "text-xs text-secondary-text font-medium mb-1", "Priority" }
+                            div { class: "text-xs text-secondary-text font-medium mb-1", "优先" }
                             div { class: "bg-secondary-surface p-2 min-h-8 text-xs font-mono",
                                 if debug.read().priority_queue.is_empty() {
-                                    span { class: "text-tertiary-text", "(empty)" }
+                                    span { class: "text-tertiary-text", "（空）" }
                                 } else {
                                     for av in debug.read().priority_queue.clone() {
                                         div {
@@ -376,19 +376,19 @@ pub fn RotatorDebugPanel() -> Element {
                         }
                         // Side queue
                         div { class: "flex-1 min-w-24",
-                            div { class: "text-xs text-secondary-text font-medium mb-1", "Side" }
+                            div { class: "text-xs text-secondary-text font-medium mb-1", "旁路" }
                             div { class: "bg-secondary-surface p-2 min-h-8 text-xs font-mono",
                                 if debug.read().side_queue_len == 0 {
-                                    span { class: "text-tertiary-text", "(empty)" }
+                                    span { class: "text-tertiary-text", "（空）" }
                                 } else {
-                                    span { "{debug.read().side_queue_len} pending" }
+                                    span { "待处理 {debug.read().side_queue_len} 个" }
                                 }
                             }
                         }
                         // Normal traversal
                         div { class: "flex-1 min-w-40",
                             div { class: "text-xs text-secondary-text font-medium mb-1",
-                                "Normal (idx {debug.read().normal_index}"
+                                "普通（序号 {debug.read().normal_index}"
                                 if debug.read().normal_backward {
                                     " ←rev"
                                 }
@@ -407,7 +407,7 @@ pub fn RotatorDebugPanel() -> Element {
                                     }
                                 }
                                 if debug.read().normal_actions.is_empty() {
-                                    span { class: "text-tertiary-text", "(empty)" }
+                                    span { class: "text-tertiary-text", "（空）" }
                                 }
                             }
                         }
@@ -416,10 +416,10 @@ pub fn RotatorDebugPanel() -> Element {
 
                 // ② Conditions & Cooldown
                 div { class: "mb-3",
-                    div { class: "text-xs text-primary-text font-medium mb-1", "② Conditions & Cooldown" }
+                    div { class: "text-xs text-primary-text font-medium mb-1", "② 条件与冷却" }
                     div { class: "bg-secondary-surface p-2",
                         if debug.read().priority_actions.is_empty() {
-                            div { class: "text-xs text-tertiary-text", "(no priority actions)" }
+                            div { class: "text-xs text-tertiary-text", "（无优先动作）" }
                         } else {
                             for pav in debug.read().priority_actions.clone() {
                                 div {
@@ -434,7 +434,7 @@ pub fn RotatorDebugPanel() -> Element {
                                         } else {
                                             "text-tertiary-text w-16 text-center"
                                         },
-                                        if pav.ignoring { "ignoring:✓" } else { "ignoring:✗" }
+                                        if pav.ignoring { "忽略中：✓" } else { "忽略中：✗" }
                                     }
                                     // Cooldown bar + label
                                     {render_cooldown(pav.cooldown_remaining_ms, pav.action.condition_kind.as_str())}
@@ -446,7 +446,7 @@ pub fn RotatorDebugPanel() -> Element {
 
                 // ③ Timeline
                 div { class: "mb-3",
-                    div { class: "text-xs text-primary-text font-medium mb-1", "③ Timeline" }
+                    div { class: "text-xs text-primary-text font-medium mb-1", "③ 时间线" }
                     div {
                         class: "bg-secondary-surface p-2 h-40 overflow-y-auto font-mono text-xs",
                         id: "rotator-timeline",
@@ -466,9 +466,9 @@ pub fn RotatorDebugPanel() -> Element {
 
                 // ④ Player State
                 div {
-                    div { class: "text-xs text-primary-text font-medium mb-1", "④ Player State" }
+                    div { class: "text-xs text-primary-text font-medium mb-1", "④ 角色状态" }
                     div { class: "bg-secondary-surface p-2 text-xs font-mono",
-                        "block: {debug.read().player_block_reason:?}"
+                        "阻塞：{debug.read().player_block_reason:?}"
                     }
                 }
             }
