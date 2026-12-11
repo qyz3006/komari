@@ -18,6 +18,7 @@ use crate::{
         icons::{EyePasswordHideIcon, EyePasswordShowIcon},
         key::KeyInput,
         labeled::Labeled,
+        labels,
         numbers::MillisInput,
         section::Section,
         select::{Select, SelectOption},
@@ -118,6 +119,7 @@ fn SectionCapture() -> Element {
                     selected: selected_handle_index().map(|index| index + 1).unwrap_or_default(),
                 }
                 SettingsEnumSelect::<CaptureMode> {
+                    label_of: |v| labels::capture_mode(v).to_string(),
                     label: "Mode",
                     on_selected: move |capture_mode| {
                         save_settings(Settings {
@@ -152,6 +154,7 @@ fn SectionInput() -> Element {
         Section { title: "Input",
             div { class: "grid grid-cols-3 gap-3",
                 SettingsEnumSelect::<InputMethod> {
+                    label_of: |v| labels::input_method(v).to_string(),
                     label: "Method",
                     on_selected: move |input_method| async move {
                         save_settings(Settings {
@@ -188,6 +191,7 @@ fn SectionNotifications() -> Element {
         Section { title: "Notifications",
             div { class: "grid grid-cols-2 gap-3 mb-2",
                 SettingsEnumSelect::<WebhookProvider> {
+                    label_of: |v| labels::webhook_provider(v).to_string(),
                     label: "Webhook provider",
                     on_selected: move |webhook_provider| {
                         save_settings(Settings {
@@ -632,6 +636,7 @@ fn SettingsMillisInput(
 fn SettingsEnumSelect<T: 'static + Clone + PartialEq + Display + IntoEnumIterator>(
     label: &'static str,
     #[props(default)] disabled: bool,
+    #[props(default)] label_of: Option<Callback<T, String>>,
     on_selected: Callback<T>,
     selected: ReadSignal<T>,
 ) -> Element {
@@ -645,7 +650,10 @@ fn SettingsEnumSelect<T: 'static + Clone + PartialEq + Display + IntoEnumIterato
                 for value in T::iter() {
                     SelectOption::<T> {
                         value: value.clone(),
-                        label: value.to_string(),
+                        label: match label_of {
+                            Some(label_of) => label_of.call(value.clone()),
+                            None => value.to_string(),
+                        },
                         selected: selected_equal(value),
                         disabled,
                     }

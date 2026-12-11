@@ -17,6 +17,7 @@ pub mod file;
 pub mod icons;
 pub mod key;
 pub mod labeled;
+pub mod labels;
 pub mod list;
 pub mod named_select;
 pub mod numbers;

@@ -6,10 +6,10 @@ use backend::{
 };
 use dioxus::prelude::*;
 use futures_util::StreamExt;
-use tokio::sync::broadcast::error::RecvError;
 use inner::SectionActions;
 use platforms::SectionPlatforms;
 use rotation::SectionRotation;
+use tokio::sync::broadcast::error::RecvError;
 
 use crate::{
     AppState,
@@ -274,6 +274,7 @@ fn ActionsSelect<T: 'static + Clone + PartialEq + Display + IntoEnumIterator>(
     label: &'static str,
     #[props(default)] tooltip: Option<String>,
     #[props(default = ContentAlign::Start)] tooltip_align: ContentAlign,
+    #[props(default)] label_of: Option<Callback<T, String>>,
     disabled: bool,
     on_selected: Callback<T>,
     selected: ReadSignal<T>,
@@ -288,7 +289,10 @@ fn ActionsSelect<T: 'static + Clone + PartialEq + Display + IntoEnumIterator>(
                 for value in T::iter() {
                     SelectOption::<T> {
                         value: value.clone(),
-                        label: value.to_string(),
+                        label: match label_of {
+                            Some(label_of) => label_of.call(value.clone()),
+                            None => value.to_string(),
+                        },
                         selected: selected_equal(value),
                         disabled,
                     }

@@ -19,6 +19,7 @@ use crate::{
         file::{FileInput, FileOutput},
         key::KeyInput,
         labeled::Labeled,
+        labels,
         named_select::NamedSelect,
         numbers::{MillisInput, PercentageInput, PrimitiveIntegerInput},
         section::Section,
@@ -285,6 +286,7 @@ fn UsePotion() -> Element {
                 value: character().potion_key,
             }
             CharactersSelect::<PotionMode> {
+                    label_of: labels::potion_mode,
                 label: "Mode",
                 disabled: character().id.is_none(),
                 on_selected: move |potion_mode| {
@@ -419,6 +421,7 @@ fn SectionUseBooster() -> Element {
                     disabled: character().id.is_none(),
                 }
                 CharactersSelect::<ExchangeHexaBoosterCondition> {
+                    label_of: |v| labels::exchange_hexa_booster_condition(v).to_string(),
                     label: "Exchange when Sol Erda",
                     tooltip: "Requires HEXA Booster to be visible in quick slots, Sol Erda tracker menu opened and HEXA Matrix configured in the quick menu. Exchange will only happen if there is no HEXA Booster.",
                     selected: character().hexa_booster_exchange_condition,
@@ -581,6 +584,7 @@ fn SectionFamiliars() -> Element {
         Section { title: "Familiars",
             div { class: "grid grid-cols-3 gap-4",
                 CharactersSelect::<SwappableFamiliars> {
+                    label_of: |v| labels::swappable_familiars(v).to_string(),
                     label: "Swappable slots",
                     disabled: !familiars().enable_familiars_swapping,
                     on_selected: move |swappable_familiars| async move {
@@ -707,6 +711,7 @@ fn SectionOthers() -> Element {
                 div {}
                 div {}
                 CharactersSelect::<EliteBossBehavior> {
+                    label_of: |v| labels::elite_boss_behavior(v).to_string(),
                     label: "Elite boss spawns behavior",
                     disabled,
                     on_selected: move |elite_boss_behavior| {
@@ -848,6 +853,7 @@ fn CharactersSelect<T: PartialEq + Clone + Display + IntoEnumIterator + 'static>
     #[props(default)] label_class: String,
     #[props(default)] tooltip: Option<String>,
     #[props(default = ContentAlign::Start)] tooltip_align: ContentAlign,
+    #[props(default)] label_of: Option<Callback<T, String>>,
     on_selected: Callback<T>,
     selected: ReadSignal<T>,
     #[props(default)] disabled: ReadSignal<bool>,
@@ -870,7 +876,10 @@ fn CharactersSelect<T: PartialEq + Clone + Display + IntoEnumIterator + 'static>
                 for value in T::iter() {
                     SelectOption::<T> {
                         value: value.clone(),
-                        label: value.to_string(),
+                        label: match label_of {
+                            Some(label_of) => label_of.call(value.clone()),
+                            None => value.to_string(),
+                        },
                         selected: selected_equal(value),
                         disabled,
                     }

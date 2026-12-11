@@ -15,6 +15,7 @@ use crate::{
     components::{
         ContentSide,
         button::{Button, ButtonStyle},
+        labels,
     },
 };
 
@@ -384,6 +385,7 @@ fn ActionsKeyInput(
                 value: current_value().link_key.key().unwrap_or_default(),
             }
             ActionsSelect::<LinkKeyBinding> {
+        label_of: labels::link_key_binding,
                 label: "Link key type",
                 disabled: false,
                 on_selected: move |link_key: LinkKeyBinding| {
@@ -413,6 +415,7 @@ fn ActionsKeyInput(
             // Use with, direction
 
             ActionsSelect::<ActionKeyWith> {
+        label_of: |v| labels::action_key_with(v).to_string(),
                 label: "Use with",
                 disabled: false,
                 on_selected: move |with| {
@@ -423,6 +426,7 @@ fn ActionsKeyInput(
             }
             if directionable() {
                 ActionsSelect::<ActionKeyDirection> {
+        label_of: |v| labels::action_key_direction(v).to_string(),
                     label: "Use direction",
                     disabled: false,
                     on_selected: move |direction| {
@@ -500,6 +504,7 @@ fn ActionsKeyInput(
             }
             if bufferable() {
                 ActionsSelect::<WaitAfterBuffered> {
+        label_of: |v| labels::wait_after_buffered(v).to_string(),
                     label: "Wait after buffered",
                     tooltip: "After the last key use, instead of waiting inplace, the bot is allowed to execute the next action partially. This can be useful for movable skill with casting animation.",
                     disabled: false,

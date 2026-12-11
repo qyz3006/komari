@@ -14,6 +14,7 @@ use crate::{
         button::{Button, ButtonStyle},
         checkbox::Checkbox,
         icons::XIcon,
+        labels,
         list::{List, ListItem, MoveEvent},
         popup::{self, PopupContext, PopupTrigger},
     },
@@ -393,6 +394,7 @@ fn ActionConfigurationInput(
                 value: action().link_key.key().unwrap_or_default(),
             }
             CharactersSelect::<LinkKeyBinding> {
+        label_of: labels::link_key_binding,
                 label: "Link key type",
                 on_selected: move |link_key: LinkKeyBinding| {
                     let mut action = action.write();
@@ -419,6 +421,7 @@ fn ActionConfigurationInput(
 
             // Use with
             CharactersSelect::<ActionKeyWith> {
+        label_of: |v| labels::action_key_with(v).to_string(),
                 label: "Use with",
                 on_selected: move |with| {
                     let mut action = action.write();
@@ -476,6 +479,7 @@ fn ActionConfigurationInput(
                 value: action().wait_after_millis_random_range,
             }
             CharactersSelect::<WaitAfterBuffered> {
+        label_of: |v| labels::wait_after_buffered(v).to_string(),
                 label: "Wait after buffered",
                 tooltip: "After the last key use, instead of waiting inplace, the bot is allowed to execute the next action partially. This can be useful for movable skill with casting animation.",
                 tooltip_align: ContentAlign::End,

@@ -8,6 +8,7 @@ use crate::{
     },
     components::{
         button::{Button, ButtonStyle},
+        labels,
         popup::{PopupContext, PopupTrigger},
         section::Section,
     },
@@ -94,6 +95,7 @@ pub fn SectionRotation(disabled: bool) -> Element {
             Section { title: "Rotation",
                 div { class: "grid grid-cols-2 gap-3",
                     ActionsSelect::<RotationMode> {
+        label_of: |v| labels::rotation_mode(v).to_string(),
                         label: "Mode",
                         disabled,
                         on_selected: move |rotation_mode| {
