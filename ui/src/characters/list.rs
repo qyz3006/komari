@@ -122,7 +122,7 @@ pub fn ActionConfigurationsList(
                         popup_content.set(PopupContent::Add(ActionConfiguration::default()));
                     },
                     disabled,
-                    "Add action"
+                    "添加动作"
                 }
             }
 
@@ -269,9 +269,9 @@ fn Item(action: ActionConfiguration) -> Element {
     };
 
     let with = match with {
-        ActionKeyWith::Any => "Any",
-        ActionKeyWith::Stationary => "Stationary",
-        ActionKeyWith::DoubleJump => "Double jump",
+        ActionKeyWith::Any => "任意",
+        ActionKeyWith::Stationary => "静止",
+        ActionKeyWith::DoubleJump => "跳跃中",
     };
 
     rsx! {
@@ -292,9 +292,9 @@ fn PopupActionConfigurationContent(
     value: Option<ActionConfiguration>,
 ) -> Element {
     let section_text = if modifying {
-        "Modify a fixed action".to_string()
+        "修改固定动作".to_string()
     } else {
-        "Add a new fixed action".to_string()
+        "添加固定动作".to_string()
     };
 
     rsx! {
@@ -338,14 +338,14 @@ fn ActionConfigurationInput(
                         style: ButtonStyle::Primary,
                         on_click: on_copy,
                         class: "col-span-3",
-                        "Copy"
+                        "复制"
                     }
                     div { class: "border-b border-primary-border" }
                 }
             }
             // Key, count and link key
             CharactersKeyInput {
-                label: "Key",
+                label: "按键",
                 input_class: "border border-primary-border",
                 on_value: move |key: Option<KeyBinding>| {
                     let mut action = action.write();
@@ -355,7 +355,7 @@ fn ActionConfigurationInput(
             }
             div { class: "grid grid-cols-2 gap-3",
                 CharactersNumberU32Input {
-                    label: "Use count",
+                    label: "使用次数",
                     on_value: move |count| {
                         let mut action = action.write();
                         action.count = count;
@@ -363,7 +363,7 @@ fn ActionConfigurationInput(
                     value: action().count,
                 }
                 CharactersMillisInput {
-                    label: "Hold for",
+                    label: "按住时长",
                     on_value: move |millis| {
                         let mut action = action.write();
                         action.key_hold_millis = millis;
@@ -372,8 +372,8 @@ fn ActionConfigurationInput(
                 }
             }
             CharactersCheckbox {
-                label: "Holding buffered",
-                tooltip: "Require [Wait after buffered] to be enabled and without [Link key]. When enabled, the holding time will be added to [Wait after] during the last key use. Useful for holding down key and moving simultaneously.",
+                label: "缓存按住",
+                tooltip: "需启用[缓存后摇等待]且未设置[联动按键]。启用后，最后一次按键的按住时长会累加到[使用后等待]中。适合需要按住按键同时移动的场景。",
                 tooltip_align: ContentAlign::End,
                 tooltip_side: ContentSide::Bottom,
                 on_checked: move |checked| {
@@ -384,7 +384,7 @@ fn ActionConfigurationInput(
             }
 
             CharactersKeyInput {
-                label: "Link key",
+                label: "联动按键",
                 input_class: "border border-primary-border",
                 disabled: matches!(action().link_key, LinkKeyBinding::None),
                 on_value: move |key: Option<KeyBinding>| {
@@ -395,7 +395,7 @@ fn ActionConfigurationInput(
             }
             CharactersSelect::<LinkKeyBinding> {
         label_of: labels::link_key_binding,
-                label: "Link key type",
+                label: "联动按键类型",
                 on_selected: move |link_key: LinkKeyBinding| {
                     let mut action = action.write();
                     action.link_key = link_key;
@@ -404,7 +404,7 @@ fn ActionConfigurationInput(
             }
             if can_create_linked_action {
                 CharactersCheckbox {
-                    label: "Linked action",
+                    label: "联动动作",
                     checked: matches!(action().condition, ActionConfigurationCondition::Linked),
                     on_checked: move |is_linked: bool| {
                         let mut action = action.write();
@@ -422,7 +422,7 @@ fn ActionConfigurationInput(
             // Use with
             CharactersSelect::<ActionKeyWith> {
         label_of: |v| labels::action_key_with(v).to_string(),
-                label: "Use with",
+                label: "使用条件",
                 on_selected: move |with| {
                     let mut action = action.write();
                     action.with = with;
@@ -430,7 +430,7 @@ fn ActionConfigurationInput(
                 selected: action().with,
             }
             CharactersMillisInput {
-                label: "Use every",
+                label: "使用间隔",
                 disabled: millis().is_none(),
                 on_value: move |new_millis| {
                     if millis.peek().is_some() {
@@ -444,7 +444,7 @@ fn ActionConfigurationInput(
 
             // Wait before use
             CharactersMillisInput {
-                label: "Wait before use",
+                label: "使用前等待",
                 on_value: move |millis| {
                     let mut action = action.write();
                     action.wait_before_millis = millis;
@@ -452,7 +452,7 @@ fn ActionConfigurationInput(
                 value: action().wait_before_millis,
             }
             CharactersMillisInput {
-                label: "Wait random range",
+                label: "随机范围",
                 on_value: move |millis| {
                     let mut action = action.write();
                     action.wait_before_millis_random_range = millis;
@@ -463,7 +463,7 @@ fn ActionConfigurationInput(
 
             // Wait after use
             CharactersMillisInput {
-                label: "Wait after use",
+                label: "使用后等待",
                 on_value: move |millis| {
                     let mut action = action.write();
                     action.wait_after_millis = millis;
@@ -471,7 +471,7 @@ fn ActionConfigurationInput(
                 value: action().wait_after_millis,
             }
             CharactersMillisInput {
-                label: "Wait random range",
+                label: "随机范围",
                 on_value: move |millis| {
                     let mut action = action.write();
                     action.wait_after_millis_random_range = millis;
@@ -480,8 +480,8 @@ fn ActionConfigurationInput(
             }
             CharactersSelect::<WaitAfterBuffered> {
         label_of: |v| labels::wait_after_buffered(v).to_string(),
-                label: "Wait after buffered",
-                tooltip: "After the last key use, instead of waiting inplace, the bot is allowed to execute the next action partially. This can be useful for movable skill with casting animation.",
+                label: "缓存后摇等待",
+                tooltip: "最后一次按键结束后，不原地等待，而是允许机器人部分执行下一个动作。这适用于带施法动作的移动类技能。",
                 tooltip_align: ContentAlign::End,
                 on_selected: move |wait_after_buffered: WaitAfterBuffered| {
                     let mut action = action.write();
@@ -498,9 +498,9 @@ fn ActionConfigurationInput(
                     on_value(*action.peek());
                 },
                 if modifying {
-                    "Save"
+                    "保存"
                 } else {
-                    "Add"
+                    "添加"
                 }
             }
             Button {
@@ -509,7 +509,7 @@ fn ActionConfigurationInput(
                 on_click: move |_| {
                     on_cancel(());
                 },
-                "Cancel"
+                "取消"
             }
         }
     }

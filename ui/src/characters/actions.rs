@@ -70,7 +70,7 @@ pub fn SectionFixedActions() -> Element {
     };
 
     rsx! {
-        Section { title: "Fixed actions",
+        Section { title: "固定动作",
             ActionConfigurationsList {
                 disabled: character().id.is_none(),
                 on_item_add: add_action,

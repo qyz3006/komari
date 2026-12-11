@@ -14,11 +14,11 @@ pub fn SectionBuffs() -> Element {
     let disabled = use_memo(move || character().id.is_none());
 
     rsx! {
-        Section { title: "Buffs",
+        Section { title: "Buff",
             div { class: "grid grid-cols-2 xl:grid-cols-4 gap-4",
                 div { class: "col-span-full flex gap-2",
                     CharactersKeyBindingConfigurationInput {
-                        label: "Familiar skill",
+                        label: "怪怪技能",
                         label_class: "flex-1",
                         disabled,
                         on_value: move |key_config: Option<KeyBindingConfiguration>| {
@@ -30,7 +30,7 @@ pub fn SectionBuffs() -> Element {
                         value: character().familiar_buff_key,
                     }
                     CharactersKeyBindingConfigurationInput {
-                        label: "Familiar essence",
+                        label: "怪怪精髓",
                         label_class: "flex-1",
                         disabled,
                         on_value: move |key_config: Option<KeyBindingConfiguration>| {
@@ -42,7 +42,7 @@ pub fn SectionBuffs() -> Element {
                         value: character().familiar_essence_key,
                     }
                     CharactersCheckbox {
-                        label: "Enabled",
+                        label: "启用",
                         checked: character().familiar_buff_key.enabled,
                         on_checked: move |enabled| {
                             let character = character.peek().clone();
@@ -58,7 +58,7 @@ pub fn SectionBuffs() -> Element {
                     }
                 }
                 Buff {
-                    label: "Sayram's Elixir",
+                    label: "世易兰的灵药",
                     disabled,
                     on_value: move |sayram_elixir_key| {
                         save_character(Character {
@@ -69,7 +69,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().sayram_elixir_key,
                 }
                 Buff {
-                    label: "Aurelia's Elixir",
+                    label: "阿莱里亚的灵药",
                     disabled,
                     on_value: move |aurelia_elixir_key| {
                         save_character(Character {
@@ -80,7 +80,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().aurelia_elixir_key,
                 }
                 Buff {
-                    label: "2x EXP Coupon",
+                    label: "经验值2倍券",
                     disabled,
                     on_value: move |exp_x2_key| {
                         save_character(Character {
@@ -91,7 +91,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().exp_x2_key,
                 }
                 Buff {
-                    label: "3x EXP Coupon",
+                    label: "经验值3倍券",
                     disabled,
                     on_value: move |exp_x3_key| {
                         save_character(Character {
@@ -102,7 +102,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().exp_x3_key,
                 }
                 Buff {
-                    label: "4x EXP Coupon",
+                    label: "经验值4倍券",
                     disabled,
                     on_value: move |exp_x4_key| {
                         save_character(Character {
@@ -113,7 +113,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().exp_x4_key,
                 }
                 Buff {
-                    label: "50% Bonus EXP Coupon",
+                    label: "额外经验值50%券",
                     disabled,
                     on_value: move |bonus_exp_key| {
                         save_character(Character {
@@ -124,7 +124,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().bonus_exp_key,
                 }
                 Buff {
-                    label: "Legion's Wealth",
+                    label: "联盟之财富",
                     disabled,
                     on_value: move |legion_wealth_key| {
                         save_character(Character {
@@ -135,7 +135,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().legion_wealth_key,
                 }
                 Buff {
-                    label: "Legion's Luck",
+                    label: "联盟之幸运",
                     disabled,
                     on_value: move |legion_luck_key| {
                         save_character(Character {
@@ -146,7 +146,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().legion_luck_key,
                 }
                 Buff {
-                    label: "Wealth Acquisition Potion",
+                    label: "聚财秘药",
                     disabled,
                     on_value: move |wealth_acquisition_potion_key| {
                         save_character(Character {
@@ -157,7 +157,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().wealth_acquisition_potion_key,
                 }
                 Buff {
-                    label: "EXP Accumulation Potion",
+                    label: "经验累积秘药",
                     disabled,
                     on_value: move |exp_accumulation_potion_key| {
                         save_character(Character {
@@ -168,7 +168,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().exp_accumulation_potion_key,
                 }
                 Buff {
-                    label: "Small Wealth Acquisition Potion",
+                    label: "小型聚财秘药",
                     disabled,
                     on_value: move |small_wealth_acquisition_potion_key| {
                         save_character(Character {
@@ -179,7 +179,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().small_wealth_acquisition_potion_key,
                 }
                 Buff {
-                    label: "Small EXP Accumulation Potion",
+                    label: "小型经验累积秘药",
                     disabled,
                     on_value: move |small_exp_accumulation_potion_key| {
                         save_character(Character {
@@ -190,7 +190,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().small_exp_accumulation_potion_key,
                 }
                 Buff {
-                    label: "For The Guild",
+                    label: "以家族之名",
                     disabled,
                     on_value: move |for_the_guild_key| {
                         save_character(Character {
@@ -201,7 +201,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().for_the_guild_key,
                 }
                 Buff {
-                    label: "Hard Hitter",
+                    label: "猛力一击",
                     disabled,
                     on_value: move |hard_hitter_key| {
                         save_character(Character {
@@ -212,7 +212,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().hard_hitter_key,
                 }
                 Buff {
-                    label: "Extreme Red Potion",
+                    label: "极限红",
                     disabled,
                     on_value: move |extreme_red_potion_key| {
                         save_character(Character {
@@ -223,7 +223,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().extreme_red_potion_key,
                 }
                 Buff {
-                    label: "Extreme Blue Potion",
+                    label: "极限蓝",
                     disabled,
                     on_value: move |extreme_blue_potion_key| {
                         save_character(Character {
@@ -234,7 +234,7 @@ pub fn SectionBuffs() -> Element {
                     value: character().extreme_blue_potion_key,
                 }
                 Buff {
-                    label: "Extreme Green Potion",
+                    label: "极限绿",
                     disabled,
                     on_value: move |extreme_green_potion_key| {
                         save_character(Character {
@@ -246,7 +246,7 @@ pub fn SectionBuffs() -> Element {
                 }
 
                 Buff {
-                    label: "Extreme Gold Potion",
+                    label: "极限金",
                     disabled,
                     on_value: move |extreme_gold_potion_key| {
                         save_character(Character {
@@ -280,7 +280,7 @@ fn Buff(
                 label_class: "flex-1",
             }
             CharactersCheckbox {
-                label: "Enabled",
+                label: "启用",
                 checked: value.enabled,
                 on_checked: move |enabled| {
                     on_value(KeyBindingConfiguration {

@@ -175,7 +175,7 @@ pub fn CharactersScreen() -> Element {
 
                 Select::<usize> {
                     class: "w-full",
-                    placeholder: "Create a character...",
+                    placeholder: "创建角色…",
                     disabled: character_names().is_empty(),
                     on_selected: move |index| {
                         select_character(index);
@@ -197,7 +197,7 @@ pub fn CharactersScreen() -> Element {
 #[component]
 fn SectionUsePotionAndFeedPet() -> Element {
     rsx! {
-        Section { title: "Use potion and feed pet",
+        Section { title: "使用药水与喂宠物",
             div { class: "flex flex-col gap-4",
                 UsePotion {}
                 FeedPet {}
@@ -215,7 +215,7 @@ fn FeedPet() -> Element {
     rsx! {
         div { class: "grid grid-cols-4 gap-4",
             CharactersKeyBindingConfigurationInput {
-                label: "Feed key",
+                label: "喂食按键",
                 disabled: character().id.is_none(),
                 on_value: move |key_config: Option<KeyBindingConfiguration>| {
                     save_character(Character {
@@ -226,7 +226,7 @@ fn FeedPet() -> Element {
                 value: character().feed_pet_key,
             }
             CharactersNumberU32Input {
-                label: "Count",
+                label: "数量",
                 disabled: character().id.is_none(),
                 on_value: move |feed_pet_count| {
                     save_character(Character {
@@ -237,7 +237,7 @@ fn FeedPet() -> Element {
                 value: character().feed_pet_count,
             }
             CharactersDurationInput {
-                label: "Every (mm:ss)",
+                label: "每隔（分:秒）",
                 disabled: character().id.is_none(),
                 on_value: move |feed_pet_millis| {
                     save_character(Character {
@@ -248,7 +248,7 @@ fn FeedPet() -> Element {
                 value: character().feed_pet_millis,
             }
             CharactersCheckbox {
-                label: "Enabled",
+                label: "启用",
                 disabled: character().id.is_none(),
                 on_checked: move |enabled| {
                     let character = character.peek().clone();
@@ -275,7 +275,7 @@ fn UsePotion() -> Element {
     rsx! {
         div { class: "grid grid-cols-4 gap-4",
             CharactersKeyBindingConfigurationInput {
-                label: "Potion key",
+                label: "药水按键",
                 disabled: character().id.is_none(),
                 on_value: move |key_config: Option<KeyBindingConfiguration>| {
                     save_character(Character {
@@ -287,7 +287,7 @@ fn UsePotion() -> Element {
             }
             CharactersSelect::<PotionMode> {
                     label_of: labels::potion_mode,
-                label: "Mode",
+                label: "模式",
                 disabled: character().id.is_none(),
                 on_selected: move |potion_mode| {
                     save_character(Character {
@@ -300,7 +300,7 @@ fn UsePotion() -> Element {
             match character().potion_mode {
                 PotionMode::EveryMillis(millis) => rsx! {
                     CharactersDurationInput {
-                        label: "Every (mm:ss)",
+                        label: "每隔（分:秒）",
                         disabled: character().id.is_none(),
                         on_value: move |millis| {
                             save_character(Character {
@@ -314,7 +314,7 @@ fn UsePotion() -> Element {
                 PotionMode::Percentage(percent) => rsx! {
                     div { class: "grid grid-cols-2 gap-2",
                         CharactersPercentageInput {
-                            label: "HP below",
+                            label: "HP 低于",
                             disabled: character().id.is_none(),
                             on_value: move |percent| {
                                 save_character(Character {
@@ -325,7 +325,7 @@ fn UsePotion() -> Element {
                             value: percent as u32,
                         }
                         CharactersMillisInput {
-                            label: "HP update every",
+                            label: "HP 更新间隔",
                             disabled: character().id.is_none(),
                             on_value: move |millis| {
                                 save_character(Character {
@@ -339,7 +339,7 @@ fn UsePotion() -> Element {
                 },
             }
             CharactersCheckbox {
-                label: "Enabled",
+                label: "启用",
                 disabled: character().id.is_none(),
                 on_checked: move |enabled| {
                     let character = character.peek().clone();
@@ -364,10 +364,10 @@ fn SectionUseBooster() -> Element {
     let save_character = context.save_character;
 
     rsx! {
-        Section { title: "Use booster",
+        Section { title: "使用加速器",
             div { class: "grid grid-cols-3 gap-4",
                 CharactersKeyBindingConfigurationInput {
-                    label: "Generic Booster key",
+                    label: "通用加速器按键",
                     value: character().generic_booster_key,
                     on_value: move |key_config: Option<KeyBindingConfiguration>| {
                         save_character(Character {
@@ -379,7 +379,7 @@ fn SectionUseBooster() -> Element {
                     label_class: "col-span-2",
                 }
                 CharactersCheckbox {
-                    label: "Enabled",
+                    label: "启用",
                     checked: character().generic_booster_key.enabled,
                     on_checked: move |enabled| {
                         let character = character.peek().clone();
@@ -394,7 +394,7 @@ fn SectionUseBooster() -> Element {
                     disabled: character().id.is_none(),
                 }
                 CharactersKeyBindingConfigurationInput {
-                    label: "HEXA Booster key",
+                    label: "HEXA加速器按键",
                     value: character().hexa_booster_key,
                     on_value: move |key_config: Option<KeyBindingConfiguration>| {
                         save_character(Character {
@@ -406,7 +406,7 @@ fn SectionUseBooster() -> Element {
                     label_class: "col-span-2",
                 }
                 CharactersCheckbox {
-                    label: "Enabled",
+                    label: "启用",
                     checked: character().hexa_booster_key.enabled,
                     on_checked: move |enabled| {
                         let character = character.peek().clone();
@@ -422,8 +422,8 @@ fn SectionUseBooster() -> Element {
                 }
                 CharactersSelect::<ExchangeHexaBoosterCondition> {
                     label_of: |v| labels::exchange_hexa_booster_condition(v).to_string(),
-                    label: "Exchange when Sol Erda",
-                    tooltip: "Requires HEXA Booster to be visible in quick slots, Sol Erda tracker menu opened and HEXA Matrix configured in the quick menu. Exchange will only happen if there is no HEXA Booster.",
+                    label: "索尔艾尔达满足时交换",
+                    tooltip: "需要 HEXA加速器 显示在快捷栏中、索尔艾尔达 追踪菜单已打开，且在快捷菜单中配置了 HEXA矩阵。只有在没有 HEXA加速器 时才会执行交换。",
                     selected: character().hexa_booster_exchange_condition,
                     on_selected: move |hexa_booster_exchange_condition| {
                         save_character(Character {
@@ -434,7 +434,7 @@ fn SectionUseBooster() -> Element {
                     disabled: character().id.is_none(),
                 }
                 CharactersNumberU32Input {
-                    label: "Amount",
+                    label: "数量",
                     max_value: 20,
                     value: character().hexa_booster_exchange_amount,
                     on_value: move |hexa_booster_exchange_amount| {
@@ -446,7 +446,7 @@ fn SectionUseBooster() -> Element {
                     disabled: character().id.is_none() || character().hexa_booster_exchange_all,
                 }
                 CharactersCheckbox {
-                    label: "Exchange all",
+                    label: "全部交换",
                     checked: character().hexa_booster_exchange_all,
                     on_checked: move |hexa_booster_exchange_all| {
                         save_character(Character {
@@ -469,10 +469,10 @@ fn SectionMovement() -> Element {
     let disabled = use_memo(move || character().id.is_none());
 
     rsx! {
-        Section { title: "Movement",
+        Section { title: "移动",
             div { class: "grid grid-cols-3 gap-4",
                 CharactersCheckbox {
-                    label: "Up jump is flight",
+                    label: "上跳为飞行",
                     on_checked: move |up_jump_is_flight| {
                         save_character(Character {
                             up_jump_is_flight,
@@ -480,11 +480,11 @@ fn SectionMovement() -> Element {
                         });
                     },
                     checked: character().up_jump_is_flight,
-                    tooltip: "Applicable only to mage class or when non-up-arrow up jump key is set.",
+                    tooltip: "仅适用于法师职业，或已设置非方向键上跳的按键时。",
                     disabled,
                 }
                 CharactersCheckbox {
-                    label: "Jump then up jump if possible",
+                    label: "可行时先跳跃再上跳",
                     on_checked: move |up_jump_specific_key_should_jump| {
                         save_character(Character {
                             up_jump_specific_key_should_jump,
@@ -492,11 +492,11 @@ fn SectionMovement() -> Element {
                         });
                     },
                     checked: character().up_jump_specific_key_should_jump,
-                    tooltip: "Applicable only for non-mage class and when non-up-arrow up jump key is set.",
+                    tooltip: "仅适用于非法师职业，且已设置非方向键上跳的按键时。",
                     disabled,
                 }
                 CharactersCheckbox {
-                    label: "Has extended teleport range",
+                    label: "拥有扩大传送范围",
                     on_checked: move |has_extended_teleport_range| {
                         save_character(Character {
                             has_extended_teleport_range,
@@ -504,11 +504,11 @@ fn SectionMovement() -> Element {
                         });
                     },
                     checked: character().has_extended_teleport_range,
-                    tooltip: "Applicable only for mage class when teleport range increase buff is turned on.",
+                    tooltip: "仅适用于法师职业，且已开启传送范围增加 buff 时。",
                     disabled,
                 }
                 CharactersCheckbox {
-                    label: "Disable teleport on fall",
+                    label: "下落时禁用传送",
                     on_checked: move |disable_teleport_on_fall| {
                         save_character(Character {
                             disable_teleport_on_fall,
@@ -516,11 +516,11 @@ fn SectionMovement() -> Element {
                         });
                     },
                     checked: character().disable_teleport_on_fall,
-                    tooltip: "Applicable only to mage class.",
+                    tooltip: "仅适用于法师职业。",
                     disabled,
                 }
                 CharactersCheckbox {
-                    label: "Disable double jumping",
+                    label: "禁用二阶跳",
                     on_checked: move |disable_double_jumping| {
                         save_character(Character {
                             disable_double_jumping,
@@ -528,11 +528,11 @@ fn SectionMovement() -> Element {
                         });
                     },
                     checked: character().disable_double_jumping,
-                    tooltip: "Not applicable if an action requires double jumping.",
+                    tooltip: "若有动作需要二阶跳则不适用。",
                     disabled,
                 }
                 CharactersCheckbox {
-                    label: "Disable grapple on double jumping",
+                    label: "二阶跳时禁用垂直连接",
                     checked: character().disable_grapple_on_double_jumping,
                     on_checked: move |disable_grapple_on_double_jumping| {
                         save_character(Character {
@@ -540,11 +540,11 @@ fn SectionMovement() -> Element {
                             ..character.peek().clone()
                         });
                     },
-                    tooltip: "Applicable only if grapple key is set.",
+                    tooltip: "仅当已设置垂直连接按键时适用。",
                     disabled,
                 }
                 CharactersCheckbox {
-                    label: "Disable walking",
+                    label: "禁用行走",
                     checked: character().disable_adjusting,
                     on_checked: move |disable_adjusting| {
                         save_character(Character {
@@ -552,14 +552,14 @@ fn SectionMovement() -> Element {
                             ..character.peek().clone()
                         });
                     },
-                    tooltip: "Not applicable if an action requires adjusting.",
+                    tooltip: "若有动作需要微调则不适用。",
                     disabled,
                 }
                 CharactersNumberU32Input {
-                    label: "Move tolerance",
+                    label: "移动容差",
                     value: character().move_tolerance,
                     max_value: 50,
-                    tooltip: "Pixel radius for considering a move as arrived. Values above 25 for normal classes or 12 for mages may cause movement issues, as the character may double jump within the tolerance instead of moving along the Y axis.",
+                    tooltip: "判定「已到达」的像素半径。普通职业超过 25、法师超过 12 可能导致移动异常，因为角色可能在容差范围内改用二阶跳而非沿 Y 轴移动。",
                     on_value: move |move_tolerance| {
                         save_character(Character {
                             move_tolerance,
@@ -581,11 +581,11 @@ fn SectionFamiliars() -> Element {
     let familiars = use_memo(move || character().familiars);
 
     rsx! {
-        Section { title: "Familiars",
+        Section { title: "怪怪",
             div { class: "grid grid-cols-3 gap-4",
                 CharactersSelect::<SwappableFamiliars> {
                     label_of: |v| labels::swappable_familiars(v).to_string(),
-                    label: "Swappable slots",
+                    label: "可交换槽位",
                     disabled: !familiars().enable_familiars_swapping,
                     on_selected: move |swappable_familiars| async move {
                         save_character(Character {
@@ -599,7 +599,7 @@ fn SectionFamiliars() -> Element {
                     selected: familiars().swappable_familiars,
                 }
                 CharactersDurationInput {
-                    label: "Swap check every (mm:ss)",
+                    label: "交换检查间隔（分:秒）",
                     disabled: !familiars().enable_familiars_swapping,
                     on_value: move |swap_check_millis| {
                         save_character(Character {
@@ -614,7 +614,7 @@ fn SectionFamiliars() -> Element {
                 }
 
                 CharactersCheckbox {
-                    label: "Swapping enabled",
+                    label: "启用交换",
                     on_checked: move |enable_familiars_swapping| {
                         save_character(Character {
                             familiars: Familiars {
@@ -628,7 +628,7 @@ fn SectionFamiliars() -> Element {
                 }
 
                 CharactersCheckbox {
-                    label: "Can swap rare familiars",
+                    label: "可交换稀有怪怪",
                     disabled: !familiars().enable_familiars_swapping,
                     on_checked: move |allowed| {
                         let mut rarities = familiars.peek().swappable_rarities.clone();
@@ -648,7 +648,7 @@ fn SectionFamiliars() -> Element {
                     checked: familiars().swappable_rarities.contains(&FamiliarRarity::Rare),
                 }
                 CharactersCheckbox {
-                    label: "Can swap epic familiars",
+                    label: "可交换史诗怪怪",
                     disabled: !familiars().enable_familiars_swapping,
                     on_checked: move |allowed| {
                         let mut rarities = familiars.peek().swappable_rarities.clone();
@@ -695,10 +695,10 @@ fn SectionOthers() -> Element {
     let disabled = use_memo(move || character().id.is_none());
 
     rsx! {
-        Section { title: "Others",
+        Section { title: "其它",
             div { class: "grid grid-cols-[auto_auto_128px] gap-4",
                 CharactersMillisInput {
-                    label: "Link key timing",
+                    label: "联动按键时序",
                     disabled: disabled(),
                     on_value: move |link_key_timing_millis| {
                         save_character(Character {
@@ -712,7 +712,7 @@ fn SectionOthers() -> Element {
                 div {}
                 CharactersSelect::<EliteBossBehavior> {
                     label_of: |v| labels::elite_boss_behavior(v).to_string(),
-                    label: "Elite boss spawns behavior",
+                    label: "精英首领怪出现时的行为",
                     disabled,
                     on_selected: move |elite_boss_behavior| {
                         save_character(Character {
@@ -723,7 +723,7 @@ fn SectionOthers() -> Element {
                     selected: character().elite_boss_behavior,
                 }
                 CharactersKeyInput {
-                    label: "Key to use",
+                    label: "使用的按键",
                     disabled,
                     on_value: move |key: Option<KeyBinding>| {
                         save_character(Character {
@@ -740,14 +740,14 @@ fn SectionOthers() -> Element {
                             import_character(file).await;
                         },
                         class: "flex-grow",
-                        Button { class: "w-full", "Import" }
+                        Button { class: "w-full", "导入" }
                     }
                     FileOutput {
                         class: "flex-grow",
                         on_file: export_content,
                         download: export_name(),
                         disabled,
-                        Button { class: "w-full", disabled, "Export" }
+                        Button { class: "w-full", disabled, "导出" }
                     }
                 }
             }
@@ -802,7 +802,7 @@ fn CharactersKeyInput(
     #[props(default)] input_class: String,
 ) -> Element {
     let label = if optional {
-        format!("{label} (optional)")
+        format!("{label}（可选）")
     } else {
         label
     };
