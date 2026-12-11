@@ -37,12 +37,12 @@ const TAILWIND_CSS: Asset = asset!("public/tailwind.css");
 const TAILWIND_STYLES: &str = include_str!(env!("TAILWIND_CSS"));
 const AUTO_NUMERIC_JS: Asset = asset!("public/autoNumeric.min.js");
 const SORTABLE_JS: Asset = asset!("public/Sortable.min.js");
-const TAB_ACTIONS: &str = "Actions";
-const TAB_CHARACTERS: &str = "Characters";
-const TAB_SETTINGS: &str = "Settings";
-const TAB_LOCALIZATION: &str = "Localization";
+const TAB_ACTIONS: &str = "动作";
+const TAB_CHARACTERS: &str = "角色";
+const TAB_SETTINGS: &str = "设置";
+const TAB_LOCALIZATION: &str = "图像模板";
 #[cfg(debug_assertions)]
-const TAB_DEBUG: &str = "Debug";
+const TAB_DEBUG: &str = "调试";
 
 static TABS: LazyLock<Vec<String>> = LazyLock::new(|| {
     vec![

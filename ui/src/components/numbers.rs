@@ -28,7 +28,7 @@ pub struct NumberInputProps<T: Clone + PartialEq + 'static> {
 #[component]
 pub fn MillisInput(props: NumberInputProps<u64>) -> Element {
     rsx! {
-        PrimitiveIntegerInput { suffix: "ms".into(), ..props }
+        PrimitiveIntegerInput { suffix: "毫秒".into(), ..props }
     }
 }
 

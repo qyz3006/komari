@@ -462,7 +462,7 @@ pub fn MinimapScreen() -> Element {
                             delete_disabled: map_names().is_empty(),
                             Select::<usize> {
                                 class: "w-full",
-                                placeholder: "Create a map...",
+                                placeholder: "创建地图…",
                                 disabled: map_names().is_empty(),
                                 on_selected: move |index| {
                                     let selected: Map = maps
@@ -663,7 +663,7 @@ fn Canvas(
             div {
                 class: "flex items-center justify-center text-sm rounded-2xl",
                 style: placeholder_style,
-                "No minimap detected"
+                "未检测到小地图"
             }
             // Real-pixel-size content box; the two canvases stack via absolute positioning.
             div {
@@ -699,16 +699,16 @@ fn Info(state: ReadSignal<Option<MinimapState>>, map: ReadSignal<Option<Map>>) -
 
     let info = use_memo(move || {
         let mut info = GameStateInfo {
-            position: "Unknown".to_string(),
-            health: "Unknown".to_string(),
-            state: "Unknown".to_string(),
-            normal_action: "None".to_string(),
-            priority_action: "None".to_string(),
-            erda_shower_state: "Unknown".to_string(),
-            input_state: "Unknown".to_string(),
-            detected_map_size: "Unknown".to_string(),
-            selected_map_size: "Unknown".to_string(),
-            run_timer_duration: "None".to_string(),
+            position: "未知".to_string(),
+            health: "未知".to_string(),
+            state: "未知".to_string(),
+            normal_action: "无".to_string(),
+            priority_action: "无".to_string(),
+            erda_shower_state: "未知".to_string(),
+            input_state: "未知".to_string(),
+            detected_map_size: "未知".to_string(),
+            selected_map_size: "未知".to_string(),
+            run_timer_duration: "无".to_string(),
         };
 
         if let Some(map) = map() {
@@ -720,7 +720,7 @@ fn Info(state: ReadSignal<Option<MinimapState>>, map: ReadSignal<Option<Map>>) -
             info.erda_shower_state = state.erda_shower_state;
             info.input_state = state.input_state;
             info.run_timer_duration = match state.operation {
-                Operation::Halting | Operation::Running => "None".to_string(),
+                Operation::Halting | Operation::Running => "无".to_string(),
                 Operation::TemporaryHalting(duration) => duration_from(duration),
                 Operation::RunUntil(instant) => {
                     duration_from(instant.saturating_duration_since(Instant::now()))
@@ -748,16 +748,16 @@ fn Info(state: ReadSignal<Option<MinimapState>>, map: ReadSignal<Option<Map>>) -
 
     rsx! {
         div { class: "grid grid-cols-2 items-center justify-center px-4 py-3 gap-1",
-            InfoItem { name: "State", value: info().state }
-            InfoItem { name: "Position", value: info().position }
+            InfoItem { name: "状态", value: info().state }
+            InfoItem { name: "位置", value: info().position }
             InfoItem { name: "HP", value: info().health }
-            InfoItem { name: "Priority action", value: info().priority_action }
-            InfoItem { name: "Normal action", value: info().normal_action }
-            InfoItem { name: "Erda Shower", value: info().erda_shower_state }
-            InfoItem { name: "Detected size", value: info().detected_map_size }
-            InfoItem { name: "Selected size", value: info().selected_map_size }
-            InfoItem { name: "Run timer", value: info().run_timer_duration }
-            InfoItem { name: "Input method", value: info().input_state }
+            InfoItem { name: "优先动作", value: info().priority_action }
+            InfoItem { name: "普通动作", value: info().normal_action }
+            InfoItem { name: "艾尔达光雨", value: info().erda_shower_state }
+            InfoItem { name: "检测尺寸", value: info().detected_map_size }
+            InfoItem { name: "所选尺寸", value: info().selected_map_size }
+            InfoItem { name: "运行计时", value: info().run_timer_duration }
+            InfoItem { name: "输入方式", value: info().input_state }
         }
     }
 }
@@ -789,18 +789,18 @@ fn Buttons(state: ReadSignal<Option<MinimapState>>, map: ReadSignal<Option<Map>>
             kind(),
             OperationUpdate::Run | OperationUpdate::TemporaryHalt
         ) {
-            "Stop"
+            "停止"
         } else {
-            "Start"
+            "开始"
         }
     });
     let suspend_resume_text = use_memo(move || {
         state()
             .map(|state| match state.operation {
-                Operation::TemporaryHalting(_) => "Resume",
-                Operation::Halting | Operation::Running | Operation::RunUntil(_) => "Suspend",
+                Operation::TemporaryHalting(_) => "继续",
+                Operation::Halting | Operation::Running | Operation::RunUntil(_) => "暂停",
             })
-            .unwrap_or("Suspend")
+            .unwrap_or("暂停")
     });
     let suspend_resume_disabled = use_memo(move || {
         if disabled() {
@@ -854,7 +854,7 @@ fn Buttons(state: ReadSignal<Option<MinimapState>>, map: ReadSignal<Option<Map>>
                 on_click: move |_| async move {
                     redetect_minimap().await;
                 },
-                "Re-detect"
+                "重新检测"
             }
         }
     }
@@ -892,7 +892,7 @@ fn ImportExport(map: ReadSignal<Option<Map>>) -> Element {
                 on_file: move |file| async move {
                     import_map(file).await;
                 },
-                Button { class: "w-20", style: ButtonStyle::Primary, "Import" }
+                Button { class: "w-20", style: ButtonStyle::Primary, "导入" }
             }
             FileOutput {
                 on_file: export_content,
@@ -903,7 +903,7 @@ fn ImportExport(map: ReadSignal<Option<Map>>) -> Element {
                     style: ButtonStyle::Primary,
                     disabled: map().is_none(),
 
-                    "Export"
+                    "导出"
                 }
             }
         }

@@ -128,8 +128,8 @@ pub fn DurationInput(props: DurationInputProps) -> Element {
             oninput: on_input,
             onblur: on_blur,
             placeholder: match components {
-                DurationParts::Full => "hh:mm:ss",
-                DurationParts::MinutesAndSeconds => "mm:ss",
+                DurationParts::Full => "时:分:秒",
+                DurationParts::MinutesAndSeconds => "分:秒",
             },
         }
     }

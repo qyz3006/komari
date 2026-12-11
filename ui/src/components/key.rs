@@ -78,14 +78,14 @@ pub fn KeyInput(props: KeyInputProps) -> Element {
                 onfocus: handle_focus,
                 onblur: handle_blur,
                 onkeydown: handle_key_down,
-                placeholder: "Click to set",
+                placeholder: "点击设置",
                 value: value().map(|key| key.to_string()),
             }
             if active() {
                 div {
                     class: if error() { "{ACTIVE_DIV_CLASS} text-danger-text" },
                     class: if !error() { "{ACTIVE_DIV_CLASS} text-primary-text" },
-                    "Press any key..."
+                    "请按任意键…"
                 }
             }
             if optional && !active() && value().is_some() {

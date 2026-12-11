@@ -75,7 +75,7 @@ pub fn NamedSelect(props: NamedSelectProps) -> Element {
                     State::Create { name, error } => rsx! {
                         TextInput {
                             class: "size-full",
-                            placeholder: "Enter a name...",
+                            placeholder: "输入名称…",
                             value: name,
                             disabled,
                             on_value: move |name| {
@@ -91,8 +91,8 @@ pub fn NamedSelect(props: NamedSelectProps) -> Element {
                 disabled,
                 on_click: handle_click_first,
                 match state() {
-                    State::Select => "Create",
-                    State::Create { .. } => "Save",
+                    State::Select => "创建",
+                    State::Create { .. } => "保存",
                 }
             }
             Button {
@@ -104,8 +104,8 @@ pub fn NamedSelect(props: NamedSelectProps) -> Element {
                 },
                 on_click: handle_click_second,
                 match state() {
-                    State::Select => "Delete",
-                    State::Create { .. } => "Cancel",
+                    State::Select => "删除",
+                    State::Create { .. } => "取消",
                 }
             }
         }
