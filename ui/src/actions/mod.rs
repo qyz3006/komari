@@ -230,7 +230,7 @@ pub fn ActionsScreen() -> Element {
 
                 Select::<usize> {
                     class: "w-full",
-                    placeholder: "Create an actions preset for the selected map...",
+                    placeholder: "为所选地图创建动作预设…",
                     disabled: map_presets().is_empty(),
                     on_selected: select_preset,
 
@@ -250,21 +250,21 @@ pub fn ActionsScreen() -> Element {
 #[component]
 fn SectionLegends() -> Element {
     rsx! {
-        Section { title: "Action legends", class: "text-xs text-primary-text",
-            p { "⟳ - Repeat" }
-            p { "⏱︎  - Wait" }
-            p { "ㄨ - No position" }
-            p { "⇈ - Queue to front" }
-            p { "⇆ - Any direction" }
-            p { "← - Left direction" }
-            p { "→ - Right direction" }
-            p { "⁺ - Buffered wait after" }
-            p { "A ⤓ - Key A is held down" }
-            p { "A ~ B - Random range between A and B" }
-            p { "A ↝ B - Use A key then B key" }
-            p { "A ↜ B - Use B key then A key" }
-            p { "A ↭ B - Use A and B keys at the same time" }
-            p { "A ↷ B - Use A key then B key while A is held down" }
+        Section { title: "图例", class: "text-xs text-primary-text",
+            p { "⟳ - 重复" }
+            p { "⏱︎ - 等待" }
+            p { "ㄨ - 无位置" }
+            p { "⇈ - 优先执行" }
+            p { "⇆ - 任意方向" }
+            p { "← - 向左" }
+            p { "→ - 向右" }
+            p { "⁺ - 缓存后摇等待" }
+            p { "A ⤓ - 按住 A 键" }
+            p { "A ~ B - A 到 B 之间的随机范围" }
+            p { "A ↝ B - 先按 A 再按 B" }
+            p { "A ↜ B - 先按 B 再按 A" }
+            p { "A ↭ B - 同时按 A 和 B" }
+            p { "A ↷ B - 按住 A 的同时按 B" }
         }
     }
 }

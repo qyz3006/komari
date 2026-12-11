@@ -110,10 +110,10 @@ pub fn SectionPlatforms(disabled: bool) -> Element {
             on_open: move |open: bool| {
                 popup_open.set(open);
             },
-            Section { title: "Platforms",
+            Section { title: "平台",
                 div { class: "grid grid-cols-2 gap-3",
                     ActionsCheckbox {
-                        label: "Rune pathing",
+                        label: "符文寻路",
                         disabled,
                         on_checked: move |rune_platforms_pathing| {
                             save_map(Map {
@@ -125,7 +125,7 @@ pub fn SectionPlatforms(disabled: bool) -> Element {
                     }
 
                     ActionsCheckbox {
-                        label: "Up jump only",
+                        label: "仅用上跳",
                         disabled: disabled || !map().rune_platforms_pathing,
                         on_checked: move |rune_platforms_pathing_up_jump_only| {
                             save_map(Map {
@@ -137,7 +137,7 @@ pub fn SectionPlatforms(disabled: bool) -> Element {
                     }
 
                     ActionsCheckbox {
-                        label: "Auto-mobbing pathing",
+                        label: "挂机刷怪寻路",
                         disabled,
                         on_checked: move |auto_mob_platforms_pathing| {
                             save_map(Map {
@@ -149,7 +149,7 @@ pub fn SectionPlatforms(disabled: bool) -> Element {
                     }
 
                     ActionsCheckbox {
-                        label: "Up jump only",
+                        label: "仅用上跳",
                         disabled: disabled || !map().auto_mob_platforms_pathing,
                         on_checked: move |auto_mob_platforms_pathing_up_jump_only| {
                             save_map(Map {
@@ -192,7 +192,7 @@ pub fn SectionPlatforms(disabled: bool) -> Element {
                         disabled,
                         class: "mt-2 w-full",
 
-                        "Add platform"
+                        "添加平台"
                     }
                 }
 

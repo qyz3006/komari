@@ -138,9 +138,9 @@ pub fn ActionsInput(
                             on_click: handle_switch,
                             class: "text-xxs",
                             if matches!(current_value(), Action::Move(_)) {
-                                "Switch to key"
+                                "切换为按键"
                             } else {
-                                "Switch to move"
+                                "切换为移动"
                             }
                         }
                     }
@@ -149,7 +149,7 @@ pub fn ActionsInput(
                             style: ButtonStyle::Primary,
                             on_click: on_copy,
                             class: "text-xxs",
-                            "Copy"
+                            "复制"
                         }
                     }
                 }
@@ -220,7 +220,7 @@ fn ActionsMoveInput(
         div { class: "grid grid-cols-3 gap-3",
             // Position
             ActionsCheckbox {
-                label: "Adjust",
+                label: "微调",
                 on_checked: handle_adjusting_update,
                 checked: current_value().position.allow_adjusting,
             }
@@ -237,7 +237,7 @@ fn ActionsMoveInput(
             }
 
             ActionsNumberInputI32 {
-                label: "X random range",
+                label: "X 随机范围",
                 on_value: move |x| {
                     update_position(current_value_position, PositionUpdate::XRange(x));
                 },
@@ -254,7 +254,7 @@ fn ActionsMoveInput(
             }
 
             ActionsMillisInput {
-                label: "Wait after move",
+                label: "移动后等待",
                 on_value: move |millis| {
                     let mut action = current_value.write();
                     action.wait_after_move_millis = millis;
@@ -264,7 +264,7 @@ fn ActionsMoveInput(
 
             if linkable {
                 ActionsCheckbox {
-                    label: "Linked action",
+                    label: "联动动作",
                     on_checked: move |is_linked: bool| {
                         let mut action = current_value.write();
                         action.condition = if is_linked {
@@ -286,9 +286,9 @@ fn ActionsMoveInput(
                     on_value((*current_value.peek(), value_condition));
                 },
                 if modifying {
-                    "Save"
+                    "保存"
                 } else {
-                    "Add"
+                    "添加"
                 }
             }
 
@@ -298,7 +298,7 @@ fn ActionsMoveInput(
                 on_click: move |_| {
                     on_cancel(());
                 },
-                "Cancel"
+                "取消"
             }
         }
     }
@@ -333,7 +333,7 @@ fn ActionsKeyInput(
 
             // Key, count and link key
             ActionsKeyBindingInput {
-                label: "Key",
+                label: "按键",
                 disabled: false,
                 on_value: move |key: Option<KeyBinding>| {
                     let mut action = current_value.write();
@@ -343,7 +343,7 @@ fn ActionsKeyInput(
             }
             div { class: "grid grid-cols-2 gap-3",
                 ActionsNumberInputU32 {
-                    label: "Use count",
+                    label: "使用次数",
                     on_value: move |count| {
                         let mut action = current_value.write();
                         action.count = count;
@@ -351,7 +351,7 @@ fn ActionsKeyInput(
                     value: current_value().count,
                 }
                 ActionsMillisInput {
-                    label: "Hold for",
+                    label: "按住时长",
                     on_value: move |millis| {
                         let mut action = current_value.write();
                         action.key_hold_millis = millis;
@@ -361,8 +361,8 @@ fn ActionsKeyInput(
             }
             if bufferable() {
                 ActionsCheckbox {
-                    label: "Holding buffered",
-                    tooltip: "Require [Wait after buffered] to be enabled and without [Link key]. When enabled, the holding time will be added to [Wait after] during the last key use. Useful for holding down key and moving simultaneously.",
+                    label: "缓存按住",
+                    tooltip: "需启用[缓存后摇等待]且未设置[联动按键]。启用后，最后一次按键的按住时长会累加到[使用后等待]中。适合需要按住按键同时移动的场景。",
                     tooltip_side: ContentSide::Bottom,
                     on_checked: move |checked| {
                         let mut action = current_value.write();
@@ -376,7 +376,7 @@ fn ActionsKeyInput(
 
 
             ActionsKeyBindingInput {
-                label: "Link key",
+                label: "联动按键",
                 disabled: matches!(current_value().link_key, LinkKeyBinding::None),
                 on_value: move |key: Option<KeyBinding>| {
                     let mut action = current_value.write();
@@ -386,7 +386,7 @@ fn ActionsKeyInput(
             }
             ActionsSelect::<LinkKeyBinding> {
         label_of: labels::link_key_binding,
-                label: "Link key type",
+                label: "联动按键类型",
                 disabled: false,
                 on_selected: move |link_key: LinkKeyBinding| {
                     let mut action = current_value.write();
@@ -396,7 +396,7 @@ fn ActionsKeyInput(
             }
             if linkable() {
                 ActionsCheckbox {
-                    label: "Linked action",
+                    label: "联动动作",
                     on_checked: move |is_linked: bool| {
                         let mut action = current_value.write();
                         action.condition = if is_linked {
@@ -416,7 +416,7 @@ fn ActionsKeyInput(
 
             ActionsSelect::<ActionKeyWith> {
         label_of: |v| labels::action_key_with(v).to_string(),
-                label: "Use with",
+                label: "使用条件",
                 disabled: false,
                 on_selected: move |with| {
                     let mut action = current_value.write();
@@ -427,7 +427,7 @@ fn ActionsKeyInput(
             if directionable() {
                 ActionsSelect::<ActionKeyDirection> {
         label_of: |v| labels::action_key_direction(v).to_string(),
-                    label: "Use direction",
+                    label: "使用方向",
                     disabled: false,
                     on_selected: move |direction| {
                         let mut action = current_value.write();
@@ -444,7 +444,7 @@ fn ActionsKeyInput(
             )
             {
                 ActionsCheckbox {
-                    label: "Queue to front",
+                    label: "优先执行",
                     on_checked: move |queue_to_front: bool| {
                         let mut action = current_value.write();
                         action.queue_to_front = Some(queue_to_front);
@@ -456,7 +456,7 @@ fn ActionsKeyInput(
             }
             if let ActionCondition::EveryMillis(millis) = current_value().condition {
                 ActionsMillisInput {
-                    label: "Use every",
+                    label: "使用间隔",
                     on_value: move |millis| {
                         let mut action = current_value.write();
                         action.condition = ActionCondition::EveryMillis(millis);
@@ -468,7 +468,7 @@ fn ActionsKeyInput(
 
             // Wait before use
             ActionsMillisInput {
-                label: "Wait before use",
+                label: "使用前等待",
                 on_value: move |millis| {
                     let mut action = current_value.write();
                     action.wait_before_use_millis = millis;
@@ -476,7 +476,7 @@ fn ActionsKeyInput(
                 value: current_value().wait_before_use_millis,
             }
             ActionsMillisInput {
-                label: "Wait random range",
+                label: "随机范围",
                 on_value: move |millis| {
                     let mut action = current_value.write();
                     action.wait_before_use_millis_random_range = millis;
@@ -487,7 +487,7 @@ fn ActionsKeyInput(
 
             // Wait after use
             ActionsMillisInput {
-                label: "Wait after use",
+                label: "使用后等待",
                 on_value: move |millis| {
                     let mut action = current_value.write();
                     action.wait_after_use_millis = millis;
@@ -495,7 +495,7 @@ fn ActionsKeyInput(
                 value: current_value().wait_after_use_millis,
             }
             ActionsMillisInput {
-                label: "Wait random range",
+                label: "随机范围",
                 on_value: move |millis| {
                     let mut action = current_value.write();
                     action.wait_after_use_millis_random_range = millis;
@@ -505,8 +505,8 @@ fn ActionsKeyInput(
             if bufferable() {
                 ActionsSelect::<WaitAfterBuffered> {
         label_of: |v| labels::wait_after_buffered(v).to_string(),
-                    label: "Wait after buffered",
-                    tooltip: "After the last key use, instead of waiting inplace, the bot is allowed to execute the next action partially. This can be useful for movable skill with casting animation.",
+                    label: "缓存后摇等待",
+                    tooltip: "最后一次按键结束后，不原地等待，而是允许机器人部分执行下一个动作。这适用于带施法动作的移动类技能。",
                     disabled: false,
                     on_selected: move |wait_after_buffered: WaitAfterBuffered| {
                         let mut action = current_value.write();
@@ -524,9 +524,9 @@ fn ActionsKeyInput(
                     on_value((*current_value.peek(), value_condition));
                 },
                 if modifying() {
-                    "Save"
+                    "保存"
                 } else {
-                    "Add"
+                    "添加"
                 }
             }
             Button {
@@ -535,7 +535,7 @@ fn ActionsKeyInput(
                 on_click: move |_| {
                     on_cancel(());
                 },
-                "Cancel"
+                "取消"
             }
         }
     }
@@ -572,7 +572,7 @@ fn KeyPositionInput(value: WriteSignal<Option<Position>>) -> Element {
             }
 
             ActionsNumberInputI32 {
-                label: "X range",
+                label: "X 范围",
                 disabled: disabled(),
                 on_value: move |x| {
                     update_position_optional(value, PositionUpdate::XRange(x));
@@ -593,14 +593,14 @@ fn KeyPositionInput(value: WriteSignal<Option<Position>>) -> Element {
 
         div { class: "grid grid-cols-2 gap-3",
             ActionsCheckbox {
-                label: "Adjust",
+                label: "微调",
                 disabled: disabled(),
                 on_checked: handle_adjusting_update,
                 checked: value().map(|pos| pos.allow_adjusting).unwrap_or_default(),
             }
 
             ActionsCheckbox {
-                label: "Positioned",
+                label: "已定位",
                 on_checked: handle_positioned_update,
                 checked: !disabled(),
             }

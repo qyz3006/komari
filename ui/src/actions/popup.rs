@@ -23,10 +23,10 @@ pub fn PopupPlatformInputContent(
     use_effect(use_reactive!(|value| platform.set(value)));
 
     rsx! {
-        PopupContent { title: if modifying { "Modify platform" } else { "Add platform" },
+        PopupContent { title: if modifying { "修改平台" } else { "添加平台" },
             div { class: "grid grid-cols-3 gap-3 pb-10 overflow-y-auto",
                 ActionsPositionInput {
-                    label: "X start",
+                    label: "X 起点",
                     on_icon_click: move |_| {
                         platform.write().x_start = position.peek().0;
                     },
@@ -36,7 +36,7 @@ pub fn PopupPlatformInputContent(
                     value: platform().x_start,
                 }
                 ActionsPositionInput {
-                    label: "X end",
+                    label: "X 终点",
                     on_icon_click: move |_| {
                         platform.write().x_end = position.peek().0;
                     },
@@ -66,9 +66,9 @@ pub fn PopupPlatformInputContent(
                     },
 
                     if modifying {
-                        "Save"
+                        "保存"
                     } else {
-                        "Add"
+                        "添加"
                     }
                 }
                 Button {
@@ -77,7 +77,7 @@ pub fn PopupPlatformInputContent(
                     on_click: move |_| {
                         on_cancel(());
                     },
-                    "Cancel"
+                    "取消"
                 }
             }
         }
@@ -215,13 +215,13 @@ pub fn PopupMobbingBoundInputContent(
     });
 
     rsx! {
-        PopupContent { title: "Modify mobbing bound",
+        PopupContent { title: "修改刷怪范围",
             if frame().is_some() {
                 canvas { class: "w-full h-full", id: "bound" }
             }
             div { class: "grid grid-cols-2 gap-3 pb-10 overflow-y-auto",
                 ActionsNumberInputI32 {
-                    label: "X offset",
+                    label: "X 偏移",
                     on_value: move |x| {
                         value.write().x = x;
                     },
@@ -229,7 +229,7 @@ pub fn PopupMobbingBoundInputContent(
                 }
 
                 ActionsNumberInputI32 {
-                    label: "Y offset",
+                    label: "Y 偏移",
                     on_value: move |y| {
                         value.write().y = y;
                     },
@@ -237,7 +237,7 @@ pub fn PopupMobbingBoundInputContent(
                 }
 
                 ActionsNumberInputI32 {
-                    label: "Width",
+                    label: "宽度",
                     on_value: move |width| {
                         value.write().width = width;
                     },
@@ -245,7 +245,7 @@ pub fn PopupMobbingBoundInputContent(
                 }
 
                 ActionsNumberInputI32 {
-                    label: "Height",
+                    label: "高度",
                     on_value: move |height| {
                         value.write().height = height;
                     },
@@ -261,7 +261,7 @@ pub fn PopupMobbingBoundInputContent(
                         on_value(*value.peek());
                     },
 
-                    "Save"
+                    "保存"
                 }
                 Button {
                     class: "flex-grow",
@@ -269,7 +269,7 @@ pub fn PopupMobbingBoundInputContent(
                     on_click: move |_| {
                         on_cancel(());
                     },
-                    "Cancel"
+                    "取消"
                 }
             }
         }
@@ -297,7 +297,7 @@ pub fn PopupMobbingKeyInputContent(
     let value_action = Action::Key(value_action_key);
 
     rsx! {
-        PopupContent { title: "Modify mobbing key",
+        PopupContent { title: "修改刷怪按键",
             ActionsInput {
                 switchable: false,
                 modifying: true,
@@ -343,15 +343,15 @@ pub fn PopupActionsInputContent(
     value: Action,
 ) -> Element {
     let name = match value.condition() {
-        backend::ActionCondition::Any => "normal",
-        backend::ActionCondition::EveryMillis(_) => "every milliseconds",
-        backend::ActionCondition::ErdaShowerOffCooldown => "Erda Shower off cooldown",
-        backend::ActionCondition::Linked => "linked",
+        backend::ActionCondition::Any => "普通",
+        backend::ActionCondition::EveryMillis(_) => "每隔若干毫秒",
+        backend::ActionCondition::ErdaShowerOffCooldown => "艾尔达光雨冷却结束",
+        backend::ActionCondition::Linked => "联动",
     };
     let title = if modifying {
-        format!("Modify a {name} action")
+        format!("修改{name}动作")
     } else {
-        format!("Add a new {name} action")
+        format!("添加{name}动作")
     };
 
     rsx! {

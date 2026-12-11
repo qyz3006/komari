@@ -129,7 +129,7 @@ pub fn ActionsList(
                 disabled,
                 class: "mt-2 w-full",
 
-                "Add action"
+                "添加动作"
             }
         }
     }
@@ -157,7 +157,7 @@ fn MoveItem(action: ActionMove) -> Element {
         format!("{x_min}~{x_max}")
     };
 
-    let allow_adjusting = if allow_adjusting { " / Adjust" } else { "" };
+    let allow_adjusting = if allow_adjusting { " / 微调" } else { "" };
 
     let position = format!("{x}, {y}{allow_adjusting}");
 
@@ -211,7 +211,7 @@ fn KeyItem(action: ActionKey) -> Element {
         } else {
             format!("{x_min}~{x_max}")
         };
-        let allow_adjusting = if allow_adjusting { " / Adjust" } else { "" };
+        let allow_adjusting = if allow_adjusting { " / 微调" } else { "" };
 
         format!("{x}, {y}{allow_adjusting}")
     } else {
@@ -284,9 +284,9 @@ fn KeyItem(action: ActionKey) -> Element {
     };
 
     let with = match with {
-        ActionKeyWith::Any => "Any",
-        ActionKeyWith::Stationary => "Stationary",
-        ActionKeyWith::DoubleJump => "Double jump",
+        ActionKeyWith::Any => "任意",
+        ActionKeyWith::Stationary => "静止",
+        ActionKeyWith::DoubleJump => "跳跃中",
     };
 
     rsx! {

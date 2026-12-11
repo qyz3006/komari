@@ -92,11 +92,11 @@ pub fn SectionRotation(disabled: bool) -> Element {
             on_open: move |open: bool| {
                 popup_open.set(open);
             },
-            Section { title: "Rotation",
+            Section { title: "循环",
                 div { class: "grid grid-cols-2 gap-3",
                     ActionsSelect::<RotationMode> {
         label_of: |v| labels::rotation_mode(v).to_string(),
-                        label: "Mode",
+                        label: "模式",
                         disabled,
                         on_selected: move |rotation_mode| {
                             save_map(Map {
@@ -116,7 +116,7 @@ pub fn SectionRotation(disabled: bool) -> Element {
                             disabled: disabled | update_mobbing_key_disabled(),
                             on_click: handle_mobbing_key_click,
 
-                            "Update mobbing key"
+                            "更新刷怪按键"
                         }
                     }
 
@@ -127,13 +127,13 @@ pub fn SectionRotation(disabled: bool) -> Element {
                             disabled: disabled || update_mobbing_key_disabled(),
                             on_click: handle_mobbing_bound_click,
 
-                            "Update mobbing bound"
+                            "更新刷怪范围"
                         }
                     }
 
                     ActionsCheckbox {
-                        label: "Auto mobbing uses key when pathing",
-                        tooltip: "Pathing means when the player is moving from one quad to another.",
+                        label: "挂机刷怪在寻路时使用按键",
+                        tooltip: "寻路指角色从一个象限移动到另一个象限的过程。",
                         disabled,
                         on_checked: move |auto_mob_use_key_when_pathing| {
                             save_map(Map {
@@ -145,7 +145,7 @@ pub fn SectionRotation(disabled: bool) -> Element {
                     }
 
                     ActionsMillisInput {
-                        label: "Detect mobs when pathing every",
+                        label: "寻路时每隔（毫秒）检测怪物",
                         disabled,
                         on_value: move |auto_mob_use_key_when_pathing_update_millis| {
                             save_map(Map {
@@ -157,7 +157,7 @@ pub fn SectionRotation(disabled: bool) -> Element {
                     }
 
                     ActionsCheckbox {
-                        label: "Reset normal actions on Erda Shower resets",
+                        label: "艾尔达光雨重置时重置普通动作",
                         disabled,
                         on_checked: move |actions_any_reset_on_erda_condition| {
                             save_map(Map {
