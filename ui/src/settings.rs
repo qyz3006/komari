@@ -95,17 +95,17 @@ fn SectionCapture() -> Element {
         names
     });
     let handle_names_with_default = use_memo(move || {
-        let default = vec!["Default".to_string()];
+        let default = vec!["默认".to_string()];
         let names = handle_names().unwrap_or_default();
 
         [default, names].concat()
     });
 
     rsx! {
-        Section { title: "Capture",
+        Section { title: "抓屏",
             div { class: "grid grid-cols-2 gap-3",
                 SettingsSelect {
-                    label: "Handle",
+                    label: "句柄",
                     options: handle_names_with_default(),
                     on_selected: move |index| async move {
                         if index == 0 {
@@ -120,7 +120,7 @@ fn SectionCapture() -> Element {
                 }
                 SettingsEnumSelect::<CaptureMode> {
                     label_of: |v| labels::capture_mode(v).to_string(),
-                    label: "Mode",
+                    label: "模式",
                     on_selected: move |capture_mode| {
                         save_settings(Settings {
                             capture_mode,
@@ -138,7 +138,7 @@ fn SectionCapture() -> Element {
                 },
                 class: "mt-2",
 
-                "Refresh handles"
+                "刷新句柄"
             }
         }
     }
@@ -151,11 +151,11 @@ fn SectionInput() -> Element {
     let save_settings = context.save_settings;
 
     rsx! {
-        Section { title: "Input",
+        Section { title: "输入",
             div { class: "grid grid-cols-3 gap-3",
                 SettingsEnumSelect::<InputMethod> {
                     label_of: |v| labels::input_method(v).to_string(),
-                    label: "Method",
+                    label: "方式",
                     on_selected: move |input_method| async move {
                         save_settings(Settings {
                             input_method,
@@ -165,8 +165,8 @@ fn SectionInput() -> Element {
                     selected: settings().input_method,
                 }
                 SettingsTextInput {
-                    text_label: "RPC server URL",
-                    button_label: "Update",
+                    text_label: "RPC 服务器地址",
+                    button_label: "更新",
                     on_value: move |input_method_rpc_server_url| {
                         save_settings(Settings {
                             input_method_rpc_server_url,
@@ -188,11 +188,11 @@ fn SectionNotifications() -> Element {
     let notifications = use_memo(move || settings().notifications);
 
     rsx! {
-        Section { title: "Notifications",
+        Section { title: "通知",
             div { class: "grid grid-cols-2 gap-3 mb-2",
                 SettingsEnumSelect::<WebhookProvider> {
                     label_of: |v| labels::webhook_provider(v).to_string(),
-                    label: "Webhook provider",
+                    label: "Webhook 提供方",
                     on_selected: move |webhook_provider| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -206,8 +206,8 @@ fn SectionNotifications() -> Element {
                 }
                 div {}
                 SettingsTextInput {
-                    text_label: "Webhook URL",
-                    button_label: "Update",
+                    text_label: "Webhook 地址",
+                    button_label: "更新",
                     sensitive: true,
                     on_value: move |webhook_url| {
                         save_settings(Settings {
@@ -221,8 +221,8 @@ fn SectionNotifications() -> Element {
                     value: notifications().webhook_url,
                 }
                 SettingsTextInput {
-                    text_label: "Discord ping user ID",
-                    button_label: "Update",
+                    text_label: "Discord 提醒用户 ID",
+                    button_label: "更新",
                     sensitive: true,
                     on_value: move |discord_user_id| {
                         save_settings(Settings {
@@ -238,7 +238,7 @@ fn SectionNotifications() -> Element {
             }
             div { class: "grid grid-cols-3 gap-3",
                 SettingsCheckbox {
-                    label: "Rune spawns",
+                    label: "符文出现",
                     on_checked: move |notify_on_rune_appear| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -251,7 +251,7 @@ fn SectionNotifications() -> Element {
                     checked: notifications().notify_on_rune_appear,
                 }
                 SettingsCheckbox {
-                    label: "Elite boss spawns",
+                    label: "精英首领怪出现",
                     on_checked: move |notify_on_elite_boss_appear| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -264,7 +264,7 @@ fn SectionNotifications() -> Element {
                     checked: notifications().notify_on_elite_boss_appear,
                 }
                 SettingsCheckbox {
-                    label: "Player dies",
+                    label: "角色死亡",
                     on_checked: move |notify_on_player_die| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -277,7 +277,7 @@ fn SectionNotifications() -> Element {
                     checked: notifications().notify_on_player_die,
                 }
                 SettingsCheckbox {
-                    label: "Guildie appears",
+                    label: "家族成员出现",
                     on_checked: move |notify_on_player_guildie_appear| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -290,7 +290,7 @@ fn SectionNotifications() -> Element {
                     checked: notifications().notify_on_player_guildie_appear,
                 }
                 SettingsCheckbox {
-                    label: "Stranger appears",
+                    label: "陌生人出现",
                     on_checked: move |notify_on_player_stranger_appear| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -303,7 +303,7 @@ fn SectionNotifications() -> Element {
                     checked: notifications().notify_on_player_stranger_appear,
                 }
                 SettingsCheckbox {
-                    label: "Friend appears",
+                    label: "好友出现",
                     on_checked: move |notify_on_player_friend_appear| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -316,7 +316,7 @@ fn SectionNotifications() -> Element {
                     checked: notifications().notify_on_player_friend_appear,
                 }
                 SettingsCheckbox {
-                    label: "Detection fails or map changes",
+                    label: "检测失败或地图变更",
                     on_checked: move |notify_on_fail_or_change_map| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -329,7 +329,7 @@ fn SectionNotifications() -> Element {
                     checked: notifications().notify_on_fail_or_change_map,
                 }
                 SettingsCheckbox {
-                    label: "Lie detector appears",
+                    label: "测谎仪出现",
                     on_checked: move |notify_on_lie_detector_appear| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -342,7 +342,7 @@ fn SectionNotifications() -> Element {
                     checked: notifications().notify_on_lie_detector_appear,
                 }
                 SettingsCheckbox {
-                    label: "Run timer ends",
+                    label: "运行计时结束",
                     on_checked: move |notify_on_run_timer_end| {
                         save_settings(Settings {
                             notifications: Notifications {
@@ -381,7 +381,7 @@ fn SectionHotkeys() -> Element {
                     value: value.key,
                 }
                 SettingsCheckbox {
-                    label: "Enabled",
+                    label: "启用",
                     on_checked: move |enabled| {
                         on_value(KeyBindingConfiguration {
                             enabled,
@@ -399,10 +399,10 @@ fn SectionHotkeys() -> Element {
     let save_settings = context.save_settings;
 
     rsx! {
-        Section { title: "Hotkeys",
+        Section { title: "热键",
             div { class: "grid grid-cols-2 gap-3",
                 Hotkey {
-                    label: "Toggle start/stop actions",
+                    label: "切换动作启停",
                     on_value: move |toggle_actions_key| {
                         save_settings(Settings {
                             toggle_actions_key,
@@ -412,7 +412,7 @@ fn SectionHotkeys() -> Element {
                     value: settings().toggle_actions_key,
                 }
                 Hotkey {
-                    label: "Add platform",
+                    label: "添加平台",
                     on_value: move |platform_add_key| {
                         save_settings(Settings {
                             platform_add_key,
@@ -422,7 +422,7 @@ fn SectionHotkeys() -> Element {
                     value: settings().platform_add_key,
                 }
                 Hotkey {
-                    label: "Mark platform start",
+                    label: "标记平台起点",
                     on_value: move |platform_start_key| {
                         save_settings(Settings {
                             platform_start_key,
@@ -432,7 +432,7 @@ fn SectionHotkeys() -> Element {
                     value: settings().platform_start_key,
                 }
                 Hotkey {
-                    label: "Mark platform end",
+                    label: "标记平台终点",
                     on_value: move |platform_end_key| {
                         save_settings(Settings {
                             platform_end_key,
@@ -442,7 +442,7 @@ fn SectionHotkeys() -> Element {
                     value: settings().platform_end_key,
                 }
                 Hotkey {
-                    label: "Add move action",
+                    label: "添加移动动作",
                     on_value: move |action_move_add_key| {
                         save_settings(Settings {
                             action_move_add_key,
@@ -463,9 +463,9 @@ fn SectionRunTimer() -> Element {
     let save_settings = context.save_settings;
 
     rsx! {
-        Section { title: "Run timer",
+        Section { title: "运行计时",
             div { class: "grid grid-cols-2 gap-3",
-                Labeled { label: "Duration (hh:mm:ss)",
+                Labeled { label: "时长（时:分:秒）",
                     DurationInput {
                         on_value: move |run_timer_millis| {
                             save_settings(Settings {
@@ -477,7 +477,7 @@ fn SectionRunTimer() -> Element {
                     }
                 }
                 SettingsCheckbox {
-                    label: "Enabled",
+                    label: "启用",
                     on_checked: move |run_timer| {
                         save_settings(Settings {
                             run_timer,
@@ -512,10 +512,10 @@ fn SectionOthers() -> Element {
     });
 
     rsx! {
-        Section { title: "Others",
+        Section { title: "其它",
             div { class: "grid grid-cols-2 gap-3",
                 SettingsCheckbox {
-                    label: "Enable rune solving",
+                    label: "启用符文解密",
                     on_checked: move |enable_rune_solving| {
                         save_settings(Settings {
                             enable_rune_solving,
@@ -525,7 +525,7 @@ fn SectionOthers() -> Element {
                     checked: settings().enable_rune_solving,
                 }
                 SettingsCheckbox {
-                    label: "Enable transparent shape solving",
+                    label: "启用透明图形解密",
                     on_checked: move |enable_transparent_shape_solving| {
                         save_settings(Settings {
                             enable_transparent_shape_solving,
@@ -535,7 +535,7 @@ fn SectionOthers() -> Element {
                     checked: settings().enable_transparent_shape_solving,
                 }
                 SettingsCheckbox {
-                    label: "Enable Violetta solving",
+                    label: "启用碧欧蕾塔解密",
                     on_checked: move |enable_violetta_solving| {
                         save_settings(Settings {
                             enable_violetta_solving,
@@ -545,7 +545,7 @@ fn SectionOthers() -> Element {
                     checked: settings().enable_violetta_solving,
                 }
                 SettingsCheckbox {
-                    label: "Enable panic mode",
+                    label: "启用紧急模式",
                     on_checked: move |enable_panic_mode| {
                         save_settings(Settings {
                             enable_panic_mode,
@@ -555,7 +555,7 @@ fn SectionOthers() -> Element {
                     checked: settings().enable_panic_mode,
                 }
                 SettingsCheckbox {
-                    label: "Stop actions on fail or map changed",
+                    label: "失败或地图变更时停止动作",
                     on_checked: move |stop_on_fail_or_change_map| {
                         save_settings(Settings {
                             stop_on_fail_or_change_map,
@@ -565,7 +565,7 @@ fn SectionOthers() -> Element {
                     checked: settings().stop_on_fail_or_change_map,
                 }
                 SettingsCheckbox {
-                    label: "Stop actions on player dies",
+                    label: "角色死亡时停止动作",
                     on_checked: move |stop_on_player_die| {
                         save_settings(Settings {
                             stop_on_player_die,
@@ -580,13 +580,13 @@ fn SectionOthers() -> Element {
                             on_file: move |file| async move {
                                 import_settings(file).await;
                             },
-                            Button { class: "w-full", style: ButtonStyle::Primary, "Import" }
+                            Button { class: "w-full", style: ButtonStyle::Primary, "导入" }
                         }
 
                         FileOutput {
                             on_file: move |_| { serde_json::to_vec_pretty(&*settings.peek()).unwrap_or_default() },
                             download: "settings.json",
-                            Button { class: "w-full", style: ButtonStyle::Primary, "Export" }
+                            Button { class: "w-full", style: ButtonStyle::Primary, "导出" }
                         }
                     }
                 }
