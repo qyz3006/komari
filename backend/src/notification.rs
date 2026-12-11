@@ -82,37 +82,35 @@ impl NotificationKind {
         match self {
             NotificationKind::FailOrMapChange => {
                 if settings.stop_on_fail_or_change_map {
-                    format!(
-                        "{user_id}Bot stopped because it has failed to detect or the map has changed"
-                    )
+                    format!("{user_id}bot 检测失败或地图变更，已停止")
                 } else {
-                    format!("{user_id}Bot has failed to detect or the map has changed")
+                    format!("{user_id}bot 检测失败或地图变更")
                 }
             }
             NotificationKind::RuneAppear => {
-                format!("{user_id}Bot has detected a rune on map")
+                format!("{user_id}bot 在地图上检测到符文")
             }
             NotificationKind::EliteBossAppear => {
-                format!("{user_id}Elite boss spawned")
+                format!("{user_id}精英首领怪已出现")
             }
             NotificationKind::PlayerIsDead => {
-                format!("{user_id}The player is dead")
+                format!("{user_id}角色已死亡")
             }
             NotificationKind::PlayerGuildieAppear => {
-                format!("{user_id}Bot has detected guildie player(s)")
+                format!("{user_id}bot 检测到家族成员")
             }
             NotificationKind::PlayerStrangerAppear => {
-                format!("{user_id}Bot has detected stranger player(s)")
+                format!("{user_id}bot 检测到陌生人")
             }
             NotificationKind::PlayerFriendAppear => {
-                format!("{user_id}Bot has detected friend player(s)")
+                format!("{user_id}bot 检测到好友")
             }
             NotificationKind::LieDetectorViolettaAppear
             | NotificationKind::LieDetectorShapeAppear => {
-                format!("{user_id}Bot has detected the lie detector")
+                format!("{user_id}bot 检测到测谎仪")
             }
             NotificationKind::RunTimerEnded => {
-                format!("{user_id}Bot run timer has ended.")
+                format!("{user_id}bot 运行计时已结束")
             }
         }
     }
@@ -353,7 +351,7 @@ async fn post_discord_notification(
         .map(|(i, _)| {
             json!({
                 "id": i,
-                "description": format!("Game snapshot #{i}"),
+                "description": format!("游戏截图 #{i}"),
                 "filename": format!("image_{i}.png"),
             })
         })
@@ -497,5 +495,80 @@ mod test {
         assert!(scheduled.frames[0].inner.is_none());
         assert!(scheduled.frames[1].inner.is_some());
         assert!(scheduled.frames[2].inner.is_some());
+    }
+
+    /// Every notification kind renders its finalized Chinese copy.
+    ///
+    /// The Discord message is the only user-visible surface the backend owns,
+    /// so each variant is pinned here.  `LieDetectorViolettaAppear` and
+    /// `LieDetectorShapeAppear` deliberately share one sentence.
+    #[test]
+    fn content_matches_finalized_copy() {
+        let mut settings = Settings::default();
+        let with_id = settings.notifications.discord_user_id.clone();
+        assert!(with_id.is_empty(), "defaults to no Discord mention");
+
+        let copy = |settings: &Settings, kind: NotificationKind| kind.content(settings);
+
+        settings.stop_on_fail_or_change_map = true;
+        assert_eq!(
+            copy(&settings, NotificationKind::FailOrMapChange),
+            "bot 检测失败或地图变更，已停止"
+        );
+        settings.stop_on_fail_or_change_map = false;
+        assert_eq!(
+            copy(&settings, NotificationKind::FailOrMapChange),
+            "bot 检测失败或地图变更"
+        );
+
+        assert_eq!(
+            copy(&settings, NotificationKind::RuneAppear),
+            "bot 在地图上检测到符文"
+        );
+        assert_eq!(
+            copy(&settings, NotificationKind::EliteBossAppear),
+            "精英首领怪已出现"
+        );
+        assert_eq!(
+            copy(&settings, NotificationKind::PlayerIsDead),
+            "角色已死亡"
+        );
+        assert_eq!(
+            copy(&settings, NotificationKind::PlayerGuildieAppear),
+            "bot 检测到家族成员"
+        );
+        assert_eq!(
+            copy(&settings, NotificationKind::PlayerStrangerAppear),
+            "bot 检测到陌生人"
+        );
+        assert_eq!(
+            copy(&settings, NotificationKind::PlayerFriendAppear),
+            "bot 检测到好友"
+        );
+        assert_eq!(
+            copy(&settings, NotificationKind::LieDetectorShapeAppear),
+            "bot 检测到测谎仪"
+        );
+        assert_eq!(
+            copy(&settings, NotificationKind::LieDetectorViolettaAppear),
+            "bot 检测到测谎仪"
+        );
+        assert_eq!(
+            copy(&settings, NotificationKind::RunTimerEnded),
+            "bot 运行计时已结束"
+        );
+    }
+
+    /// A configured Discord user is mentioned in front of the copy, and the
+    /// finalized copy carries no trailing period.
+    #[test]
+    fn content_prefixes_the_mention() {
+        let mut settings = Settings::default();
+        settings.notifications.discord_user_id = "1234".to_string();
+
+        assert_eq!(
+            NotificationKind::RunTimerEnded.content(&settings),
+            "<@1234> bot 运行计时已结束"
+        );
     }
 }
