@@ -1568,7 +1568,7 @@ fn auto_mob_ignore_xs_range_value(x: i32) -> (Range<i32>, u32) {
 
 #[cfg(test)]
 mod tests {
-    use std::{assert_matches::assert_matches, collections::HashMap};
+    use std::{assert_matches, collections::HashMap};
 
     use opencv::core::{Point, Rect};
 

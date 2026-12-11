@@ -193,8 +193,13 @@ impl UseKey {
     ///
     /// Called when this UseKey is interrupted by a priority action mid-hold.
     pub(super) fn release_if_holding(&self, resources: &mut Resources) {
-        if matches!(self.state, State::Using(Using { hold_completed: false, .. }))
-            && self.key_hold_ticks > 0
+        if matches!(
+            self.state,
+            State::Using(Using {
+                hold_completed: false,
+                ..
+            })
+        ) && self.key_hold_ticks > 0
         {
             resources.input.send_key_up(self.key);
         }
@@ -687,7 +692,7 @@ fn random_wait_ticks(wait_base_ticks: u32, wait_random_range: u32) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use std::assert_matches::assert_matches;
+    use std::assert_matches;
 
     use mockall::{Sequence, predicate::eq};
     use opencv::core::Point;
@@ -731,6 +736,7 @@ mod tests {
             state: State::Precondition,
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         });
 
         // Start EnsuringUseWith
@@ -773,6 +779,7 @@ mod tests {
             state: State::Precondition,
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         });
         player.context.last_known_pos = Some(Point::default());
 
@@ -819,6 +826,7 @@ mod tests {
             state: State::Precondition,
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         };
         let mut player = make_player(use_key);
 
@@ -885,6 +893,7 @@ mod tests {
             state: State::Precondition,
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         };
         let mut player = make_player(use_key);
 
@@ -940,6 +949,7 @@ mod tests {
             state: State::Precondition,
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         };
         let mut player = make_player(use_key);
 
@@ -978,6 +988,7 @@ mod tests {
             wait_after_buffered: WaitAfterBuffered::None,
             state: State::Using(Using::default()),
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         };
         let mut player = make_player(use_key);
 
@@ -1026,6 +1037,7 @@ mod tests {
             state: State::Using(Using::default()),
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         };
         let mut player = make_player(use_key);
 
@@ -1116,6 +1128,7 @@ mod tests {
             state: State::Using(Using::default()),
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         };
         let mut player = make_player(use_key);
 
@@ -1171,6 +1184,7 @@ mod tests {
             state: State::Using(Using::default()),
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         };
         let mut player = make_player(use_key);
 
@@ -1231,6 +1245,7 @@ mod tests {
             state: State::Using(Using::default()),
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
         };
         let mut player = make_player(use_key);
 
@@ -1275,6 +1290,7 @@ mod tests {
             wait_after_use_ticks: 0,
             wait_after_buffered: WaitAfterBuffered::None,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
             action_info: None,
             state: State::Using(Using::default()),
         };
@@ -1314,6 +1330,7 @@ mod tests {
             wait_after_use_ticks: 4,
             wait_after_buffered: WaitAfterBuffered::Interruptible,
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
             action_info: None,
             state: State::Using(Using::default()),
         };
@@ -1395,6 +1412,7 @@ mod tests {
             link_key: LinkKeyKind::None,
 
             pending_transition: PendingTransition::None,
+            interruptible_by_priority: false,
             action_info: None,
             state: State::Using(Using::default()),
         };

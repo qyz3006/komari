@@ -207,7 +207,7 @@ impl EventHandler<OperationEvent> for OperationEventHandler {
 #[cfg(test)]
 mod tests {
     use std::{
-        assert_matches::assert_matches,
+        assert_matches,
         time::{Duration, Instant},
     };
 

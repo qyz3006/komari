@@ -1,8 +1,8 @@
 use backend::{
     ActionView, BlockReason, CondOutcome, DebugState, PriorityActionView, QueueKind,
-    RotatorDebugEvent, RotatorSnapshot, TransparentShapeDifficulty, auto_record_lie_detector,
-    auto_save_rune, debug_state_receiver, record_video, rotator_debug_event_receiver,
-    set_rotator_debug_enabled, test_spin_rune, test_transparent_shape, test_violetta,
+    RotatorDebugEvent, TransparentShapeDifficulty, auto_record_lie_detector, auto_save_rune,
+    debug_state_receiver, record_video, rotator_debug_event_receiver, set_rotator_debug_enabled,
+    test_spin_rune, test_transparent_shape, test_violetta,
 };
 use dioxus::prelude::*;
 use tokio::sync::broadcast::error::RecvError;
@@ -131,11 +131,9 @@ struct RotatorDebugState {
 
 #[derive(Clone)]
 struct TimelineEntry {
-    at_ms: u64,
     text: String,
     is_warn: bool,
 }
-
 
 impl RotatorDebugState {
     fn apply_event(&mut self, ev: &RotatorDebugEvent) {
@@ -165,7 +163,6 @@ impl RotatorDebugState {
                     if *to_front { "[front]" } else { "" }
                 );
                 self.push_timeline(TimelineEntry {
-                    at_ms: *at,
                     text,
                     is_warn: false,
                 });
@@ -191,7 +188,6 @@ impl RotatorDebugState {
                     action.label
                 );
                 self.push_timeline(TimelineEntry {
-                    at_ms: *at,
                     text,
                     is_warn: false,
                 });
@@ -207,13 +203,8 @@ impl RotatorDebugState {
             }
             RotatorDebugEvent::Blocked { at, reason } => {
                 self.player_block_reason = reason.clone();
-                let text = format!(
-                    "{:.2}s  Blocked  {:?}",
-                    *at as f64 / 1000.0,
-                    reason
-                );
+                let text = format!("{:.2}s  Blocked  {:?}", *at as f64 / 1000.0, reason);
                 self.push_timeline(TimelineEntry {
-                    at_ms: *at,
                     text,
                     is_warn: false,
                 });
@@ -242,7 +233,6 @@ impl RotatorDebugState {
                         cooldown_str
                     );
                     self.push_timeline(TimelineEntry {
-                        at_ms: *at,
                         text,
                         is_warn: true,
                     });
@@ -310,7 +300,9 @@ pub fn RotatorDebugPanel() -> Element {
                                         d.priority_actions = snap.priority_actions.clone();
                                         d.player_block_reason = snap.player_block_reason.clone();
                                     }
-                                    RotatorDebugEvent::NormalAdvanced { index, backward, .. } => {
+                                    RotatorDebugEvent::NormalAdvanced {
+                                        index, backward, ..
+                                    } => {
                                         d.normal_index = *index;
                                         d.normal_backward = *backward;
                                     }
@@ -376,7 +368,7 @@ pub fn RotatorDebugPanel() -> Element {
                                                 span { class: "text-yellow-400 mr-1", "▶" }
                                             }
                                             {av.id.map(|id| format!("#{id} ")).unwrap_or_default()}
-                                            {av.label.clone()}
+                                            {av.label}
                                         }
                                     }
                                 }
@@ -487,7 +479,7 @@ pub fn RotatorDebugPanel() -> Element {
 fn render_cooldown(remaining_ms: Option<i64>, condition_kind: &str) -> Element {
     let Some(remaining) = remaining_ms else {
         return rsx! {
-            span { class: "text-tertiary-text text-xs", "{condition_kind}" }
+            span { class: "text-tertiary-text text-xs", {condition_kind} }
         };
     };
 
@@ -501,7 +493,7 @@ fn render_cooldown(remaining_ms: Option<i64>, condition_kind: &str) -> Element {
         20_000
     } else {
         return rsx! {
-            span { class: "text-tertiary-text text-xs", "{condition_kind}" }
+            span { class: "text-tertiary-text text-xs", {condition_kind} }
         };
     };
 
@@ -511,8 +503,7 @@ fn render_cooldown(remaining_ms: Option<i64>, condition_kind: &str) -> Element {
         };
     }
 
-    let pct = ((total_ms - remaining) as f64 / total_ms as f64 * 100.0)
-        .clamp(0.0, 100.0) as u32;
+    let pct = ((total_ms - remaining) as f64 / total_ms as f64 * 100.0).clamp(0.0, 100.0) as u32;
     let secs = remaining as f64 / 1000.0;
 
     rsx! {

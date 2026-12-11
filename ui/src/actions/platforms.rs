@@ -229,6 +229,8 @@ fn PlatformItem(platform: Platform, on_item_click: Callback, on_item_delete: Cal
     const ICON_CONTAINER_CLASS: &str = "w-4 h-6 flex justify-center items-center";
     const ICON_CLASS: &str = "size-3";
 
+    let y_text = format!("Y / {}", platform.y);
+
     rsx! {
         div { class: "flex group",
             div {
@@ -239,7 +241,7 @@ fn PlatformItem(platform: Platform, on_item_click: Callback, on_item_delete: Cal
                 div { class: "{ITEM_BORDER_CLASS} {ITEM_TEXT_CLASS}",
                     {format!("X / {} - {}", platform.x_start, platform.x_end)}
                 }
-                div { class: "{ITEM_TEXT_CLASS}", {format!("Y / {}", platform.y)} }
+                div { class: ITEM_TEXT_CLASS, {y_text} }
             }
             div { class: "self-stretch invisible group-hover:visible group-hover:bg-secondary-surface flex items-center pr-1",
                 div {
@@ -248,7 +250,7 @@ fn PlatformItem(platform: Platform, on_item_click: Callback, on_item_delete: Cal
                         e.stop_propagation();
                         on_item_delete(());
                     },
-                    XIcon { class: "{ICON_CLASS}" }
+                    XIcon { class: ICON_CLASS }
                 }
             }
         }

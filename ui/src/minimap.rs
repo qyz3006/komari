@@ -622,9 +622,17 @@ fn Canvas(
             if *minimap_size.peek() != Some((width, height)) {
                 minimap_size.set(Some((width, height)));
             }
-            let Err(error) =
-                canvas.send((frame, width, height, destinations, bound, quadrant, portals, rune, player_position))
-            else {
+            let Err(error) = canvas.send((
+                frame,
+                width,
+                height,
+                destinations,
+                bound,
+                quadrant,
+                portals,
+                rune,
+                player_position,
+            )) else {
                 continue;
             };
             if matches!(error, EvalError::Finished) {
@@ -654,7 +662,7 @@ fn Canvas(
             // never reconciled away — removing a sibling would wipe their drawn bitmaps.
             div {
                 class: "flex items-center justify-center text-sm rounded-2xl",
-                style: "{placeholder_style}",
+                style: placeholder_style,
                 "No minimap detected"
             }
             // Real-pixel-size content box; the two canvases stack via absolute positioning.
@@ -757,8 +765,8 @@ fn Info(state: ReadSignal<Option<MinimapState>>, map: ReadSignal<Option<Map>>) -
 #[component]
 fn InfoItem(name: String, value: String) -> Element {
     rsx! {
-        p { class: "text-sm text-primary-text font-mono", "{name}" }
-        p { class: "text-sm text-primary-text text-right font-mono", "{value}" }
+        p { class: "text-sm text-primary-text font-mono", {name} }
+        p { class: "text-sm text-primary-text text-right font-mono", {value} }
     }
 }
 

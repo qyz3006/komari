@@ -1,12 +1,7 @@
-#![feature(new_range_api)]
-#![feature(slice_pattern)]
 #![feature(box_into_inner)]
-#![feature(never_type)]
 #![feature(map_try_insert)]
 #![feature(variant_count)]
 #![feature(iter_array_chunks)]
-#![feature(associated_type_defaults)]
-#![feature(string_into_chars)]
 #![feature(stmt_expr_attributes)]
 
 use std::{
@@ -51,18 +46,17 @@ mod task;
 mod tracker;
 mod utils;
 
+#[cfg(debug_assertions)]
+pub use rotator_debug::{
+    ActionView, BlockReason, CondOutcome, PriorityActionView, QueueKind, RotatorDebugEvent,
+    RotatorSnapshot,
+};
 pub use {
     database::{DatabaseEvent, database_event_receiver},
     models::*,
     pathing::MAX_PLATFORMS_COUNT,
     run::init,
     strum::{EnumMessage, IntoEnumIterator, ParseError},
-};
-
-#[cfg(debug_assertions)]
-pub use rotator_debug::{
-    ActionView, BlockReason, CondOutcome, PriorityActionView, QueueKind, RotatorDebugEvent,
-    RotatorSnapshot,
 };
 
 type PendingRequest = (Request, Sender<Response>);

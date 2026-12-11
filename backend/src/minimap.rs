@@ -591,7 +591,7 @@ fn anchor_at(
 
 #[cfg(test)]
 mod tests {
-    use std::{assert_matches::assert_matches, time::Duration};
+    use std::{assert_matches, time::Duration};
 
     use mockall::predicate::eq;
     use opencv::{
