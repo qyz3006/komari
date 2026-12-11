@@ -92,71 +92,71 @@ fn SectionInfo() -> Element {
     }
 
     rsx! {
-        Section { title: "Info",
+        Section { title: "信息",
             table { class: "table-fixed",
                 thead {
                     tr {
-                        Header { title: "Section" }
-                        Header { title: "Function" }
-                        Header { title: "Template(s)" }
+                        Header { title: "分区" }
+                        Header { title: "功能" }
+                        Header { title: "模板" }
                     }
                 }
                 tbody {
                     tr {
-                        Data { description: "Popups", rowspan: 3 }
-                        Data { description: "Unstuck player through closing menu, popup, dialog, etc." }
-                        Data { description: "All popups." }
+                        Data { description: "弹窗", rowspan: 3 }
+                        Data { description: "通过关闭菜单、弹窗、对话框等为角色解卡。" }
+                        Data { description: "所有弹窗。" }
                     }
                     tr {
-                        Data { description: "Go to town confirmation and save familiars setup." }
-                        Data { description: "Confirm popup." }
+                        Data { description: "回城确认弹窗，并保存怪怪配置。" }
+                        Data { description: "确认弹窗。" }
                     }
                     tr {
-                        Data { description: "Respawn on player death." }
-                        Data { description: "Ok (new) popup." }
+                        Data { description: "角色死亡时的复活弹窗。" }
+                        Data { description: "「确定（新版）」弹窗。" }
                     }
                     tr {
-                        Data { description: "Familiars", rowspan: 2 }
-                        Data { description: "Sort familiar cards by level before swapping." }
-                        Data { description: "Familiar menu setup tab's setup level sort button." }
+                        Data { description: "怪怪", rowspan: 2 }
+                        Data { description: "交换前按等级排序怪怪卡。" }
+                        Data { description: "怪怪菜单设置页的「设置等级排序」按钮。" }
                     }
                     tr {
-                        Data { description: "Save familiars setup after swapping." }
-                        Data { description: "Familiar menu setup tab's save button." }
+                        Data { description: "交换后保存怪怪配置。" }
+                        Data { description: "怪怪菜单设置页的「保存」按钮。" }
                     }
                     tr {
                         Data { description: "HEXA", rowspan: 4 }
-                        Data { description: "Open Sol Erda version menu in HEXA Matrix." }
-                        Data { description: "Erda conversion button." }
+                        Data { description: "在 HEXA矩阵中打开索尔艾尔达版本菜单。" }
+                        Data { description: "艾尔达变换按钮。" }
                     }
                     tr {
-                        Data { description: "Open HEXA Booster exchange menu." }
-                        Data { description: "HEXA Booster button." }
+                        Data { description: "打开 HEXA加速器交换菜单。" }
+                        Data { description: "HEXA加速器按钮。" }
                     }
                     tr {
-                        Data { description: "Select max HEXA Booster amount to exchange." }
-                        Data { description: "Max button." }
+                        Data { description: "选择要交换的 HEXA加速器 最大数量。" }
+                        Data { description: "最大按钮。" }
                     }
                     tr {
-                        Data { description: "Convert Sol Erda to HEXA Booster." }
-                        Data { description: "Convert button." }
+                        Data { description: "索尔艾尔达变换为HEXA加速器。" }
+                        Data { description: "变换按钮。" }
                     }
                     tr {
-                        Data { description: "Others", rowspan: 4 }
-                        Data { description: "Detect whether change channel menu is opened." }
-                        Data { description: "Change channel text." }
+                        Data { description: "其它", rowspan: 4 }
+                        Data { description: "检测切换频道菜单是否已打开。" }
+                        Data { description: "切换频道文本。" }
                     }
                     tr {
-                        Data { description: "Detect whether player entered cash shop." }
-                        Data { description: "Cash shop text." }
+                        Data { description: "检测角色是否进入商城。" }
+                        Data { description: "商城文本。" }
                     }
                     tr {
-                        Data { description: "Detect whether Generic/HEXA booster is in use." }
-                        Data { description: "Timer text." }
+                        Data { description: "检测通用/HEXA加速器是否正在使用。" }
+                        Data { description: "计时文本。" }
                     }
                     tr {
-                        Data { description: "Detect lie detector event." }
-                        Data { description: "Lie detector title." }
+                        Data { description: "检测测谎仪事件。" }
+                        Data { description: "测谎仪标题。" }
                     }
                 }
             }
@@ -166,14 +166,14 @@ fn SectionInfo() -> Element {
                     on_click: move |_| async move {
                         save_capture_image(false).await;
                     },
-                    "Capture color"
+                    "截取彩色"
                 }
                 Button {
                     style: ButtonStyle::Primary,
                     on_click: move |_| async move {
                         save_capture_image(true).await;
                     },
-                    "Capture grayscale"
+                    "截取灰度"
                 }
             }
         }
@@ -187,10 +187,10 @@ fn SectionPopups() -> Element {
     let save_localization = context.save_localization;
 
     rsx! {
-        Section { title: "Popups",
+        Section { title: "弹窗",
             div { class: "grid grid-cols-2  gap-4",
                 LocalizationTemplateInput {
-                    label: "Confirm",
+                    label: "确认",
                     template: DetectionTemplate::PopupConfirm,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -201,7 +201,7 @@ fn SectionPopups() -> Element {
                     value: localization().popup_confirm_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Yes",
+                    label: "是",
                     template: DetectionTemplate::PopupYes,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -212,7 +212,7 @@ fn SectionPopups() -> Element {
                     value: localization().popup_yes_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Next",
+                    label: "下一步",
                     template: DetectionTemplate::PopupNext,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -223,7 +223,7 @@ fn SectionPopups() -> Element {
                     value: localization().popup_next_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "End chat",
+                    label: "结束对话",
                     template: DetectionTemplate::PopupEndChat,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -234,7 +234,7 @@ fn SectionPopups() -> Element {
                     value: localization().popup_end_chat_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Ok (new)",
+                    label: "确定（新版）",
                     template: DetectionTemplate::PopupOkNew,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -245,7 +245,7 @@ fn SectionPopups() -> Element {
                     value: localization().popup_ok_new_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Ok (old)",
+                    label: "确定（旧版）",
                     template: DetectionTemplate::PopupOkOld,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -256,7 +256,7 @@ fn SectionPopups() -> Element {
                     value: localization().popup_ok_old_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Cancel (new)",
+                    label: "取消（新版）",
                     template: DetectionTemplate::PopupCancelNew,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -267,7 +267,7 @@ fn SectionPopups() -> Element {
                     value: localization().popup_cancel_new_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Cancel (old)",
+                    label: "取消（旧版）",
                     template: DetectionTemplate::PopupCancelOld,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -292,7 +292,7 @@ fn SectionHexa() -> Element {
         Section { title: "HEXA",
             div { class: "grid grid-cols-2 gap-4",
                 LocalizationTemplateInput {
-                    label: "Erda conversion button",
+                    label: "艾尔达变换按钮",
                     template: DetectionTemplate::HexaErdaConversionButton,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -303,7 +303,7 @@ fn SectionHexa() -> Element {
                     value: localization().hexa_erda_conversion_button_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "HEXA Booster button",
+                    label: "HEXA加速器按钮",
                     template: DetectionTemplate::HexaBoosterButton,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -314,7 +314,7 @@ fn SectionHexa() -> Element {
                     value: localization().hexa_booster_button_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Max button",
+                    label: "最大按钮",
                     template: DetectionTemplate::HexaMaxButton,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -325,7 +325,7 @@ fn SectionHexa() -> Element {
                     value: localization().hexa_max_button_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Convert button",
+                    label: "变换按钮",
                     template: DetectionTemplate::HexaConvertButton,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -347,10 +347,10 @@ fn SectionFamiliars() -> Element {
     let save_localization = context.save_localization;
 
     rsx! {
-        Section { title: "Familiars",
+        Section { title: "怪怪",
             div { class: "grid grid-cols-2 gap-4",
                 LocalizationTemplateInput {
-                    label: "Level sort button",
+                    label: "等级排序按钮",
                     template: DetectionTemplate::FamiliarsLevelSort,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -361,7 +361,7 @@ fn SectionFamiliars() -> Element {
                     value: localization().familiar_level_button_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Save button",
+                    label: "保存按钮",
                     template: DetectionTemplate::FamiliarsSaveButton,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -383,10 +383,10 @@ fn SectionOthers() -> Element {
     let save_localization = context.save_localization;
 
     rsx! {
-        Section { title: "Others",
+        Section { title: "其它",
             div { class: "grid grid-cols-2 gap-4",
                 LocalizationTemplateInput {
-                    label: "Cash shop",
+                    label: "商城",
                     template: DetectionTemplate::CashShop,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -397,9 +397,9 @@ fn SectionOthers() -> Element {
                     value: localization().cash_shop_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Change channel",
+                    label: "切换频道",
                     template: DetectionTemplate::ChangeChannel,
-                    tooltip: "This template is in grayscale.",
+                    tooltip: "此模板为灰度。",
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
                             change_channel_base64: to_base64(image, true).await,
@@ -409,9 +409,9 @@ fn SectionOthers() -> Element {
                     value: localization().change_channel_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Timer",
+                    label: "计时",
                     template: DetectionTemplate::Timer,
-                    tooltip: "This template is in grayscale.",
+                    tooltip: "此模板为灰度。",
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
                             timer_base64: to_base64(image, true).await,
@@ -421,7 +421,7 @@ fn SectionOthers() -> Element {
                     value: localization().timer_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Lie detector (new)",
+                    label: "测谎仪（新版）",
                     template: DetectionTemplate::LieDetectorNew,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -432,7 +432,7 @@ fn SectionOthers() -> Element {
                     value: localization().lie_detector_new_base64,
                 }
                 LocalizationTemplateInput {
-                    label: "Lie detector (old)",
+                    label: "测谎仪（旧版）",
                     template: DetectionTemplate::LieDetectorOld,
                     on_value: move |image: Option<Vec<u8>>| async move {
                         save_localization(Localization {
@@ -490,7 +490,7 @@ fn LocalizationTemplateInput(
                         on_value(None);
                     },
 
-                    "Reset"
+                    "重置"
                 }
             }
             div { class: "flex items-end",
@@ -499,7 +499,7 @@ fn LocalizationTemplateInput(
                         read_file(file).await;
                     },
                     accept: ".png,image/png",
-                    Button { class: "w-14", style: ButtonStyle::Primary, "Replace" }
+                    Button { class: "w-14", style: ButtonStyle::Primary, "替换" }
                 }
             }
         }
