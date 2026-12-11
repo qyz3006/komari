@@ -70,4 +70,7 @@ runs:
     - name: Install LLVM and Clang
       uses: KyleMayes/install-llvm-action@v2
       with:
-        version: "21"
+        # 22 is the floor: the windows-latest MSVC STL (14.52) asserts on
+        # "expected Clang 22 or newer", which makes the opencv binding
+        # generator abort during clippy and dx build.
+        version: "22.1.8"
